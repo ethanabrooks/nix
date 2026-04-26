@@ -32,7 +32,9 @@ in
       docker-compose
 
       # Runtimes
+      bun
       nodejs
+      nodePackages.typescript
 
       # macOS-specific
       coreutils
