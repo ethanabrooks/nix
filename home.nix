@@ -14,6 +14,7 @@ in
       nixfmt-rfc-style
 
       # CLI tools
+      autossh
       ccimgd
       gh
       pngpaste
