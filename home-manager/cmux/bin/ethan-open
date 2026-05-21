@@ -8,7 +8,7 @@ die() { printf 'ethan-open: %s\n' "$1" >&2; exit 1; }
 
 list_tmux_windows() {
   ssh -o ConnectTimeout=5 "$REMOTE" \
-    'tmux list-windows -a -F "#{window_name}	#{pane_current_path}	#{session_name}:#{window_index}"' \
+    'tmux list-windows -t main -F "#{window_name}	#{pane_current_path}	main:#{window_index}"' \
     2>/dev/null
 }
 
