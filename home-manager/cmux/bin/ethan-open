@@ -1,0 +1,157 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ethan-open — Create a cmux workspace for a cc/cx session on ethan.
+#
+# Usage:
+#   ethan-open cc [name]    Open/create a Claude Code session
+#   ethan-open cx [name]    Open/create a Codex session
+#   ethan-open [name]       Pick from active tmux windows
+
+REMOTE=ethan
+CMUX="${CMUX_CLI:-cmux}"
+
+die() { printf 'ethan-open: %s\n' "$1" >&2; exit 1; }
+
+list_tmux_windows() {
+  ssh -o ConnectTimeout=5 "$REMOTE" \
+    'tmux list-windows -a -F "#{window_name}	#{pane_current_path}	#{session_name}:#{window_index}"' 2>/dev/null
+}
+
+pick_session() {
+  local windows
+  windows="$(list_tmux_windows)" || die "cannot reach tmux on $REMOTE"
+  [[ -n "$windows" ]] || die "no tmux windows found on $REMOTE"
+  if command -v fzf >/dev/null 2>&1; then
+    echo "$windows" | fzf --prompt="session> " --with-nth=1 --delimiter=$'\t' | cut -f1
+  else
+    echo "$windows" | column -s$'\t' -t >&2
+    printf '\nSession name: ' >&2
+    read -r name
+    echo "$name"
+  fi
+}
+
+resolve_worktree() {
+  local mode="$1" name="$2"
+  case "$mode" in
+    cc) echo "/home/ethan/worktrees/$name" ;;
+    cx)
+      local wt
+      wt="$(ssh -o ConnectTimeout=5 "$REMOTE" \
+        "grep -P '^${name}\t' ~/.cx/sessions.tsv 2>/dev/null | cut -f4" 2>/dev/null)" || true
+      echo "${wt:-/home/ethan/worktrees/$name}"
+      ;;
+    *) echo "/home/ethan/worktrees/$name" ;;
+  esac
+}
+
+resolve_browser_url() {
+  local mode="$1" name="$2"
+  case "$mode" in
+    cc)
+      local url
+      url="$(ssh -o ConnectTimeout=5 "$REMOTE" \
+        "grep -P '^${name}\t' ~/.cc/rc-urls.tsv 2>/dev/null | sort -t'\t' -k3,3r | head -1 | cut -f2" 2>/dev/null)" || true
+      echo "${url:-about:blank}"
+      ;;
+    cx)
+      local url
+      url="$(ssh -o ConnectTimeout=5 "$REMOTE" \
+        "grep -P '^${name}\t' ~/.cx/sessions.tsv 2>/dev/null | cut -f8" 2>/dev/null)" || true
+      echo "${url:-about:blank}"
+      ;;
+    *) echo "about:blank" ;;
+  esac
+}
+
+# Parse args
+mode="${1:-}"
+name="${2:-}"
+
+case "$mode" in
+  cc|cx) ;;
+  "")
+    mode="cc"
+    name="$(pick_session)" || exit 1
+    [[ -n "$name" ]] || exit 1
+    ;;
+  *)
+    # Treat first arg as name if it doesn't look like a mode
+    name="$mode"
+    mode="cc"
+    ;;
+esac
+
+if [[ -z "$name" ]]; then
+  name="$(pick_session)" || exit 1
+  [[ -n "$name" ]] || exit 1
+fi
+
+printf 'Resolving session "%s" (%s)...\n' "$name" "$mode"
+
+worktree="$(resolve_worktree "$mode" "$name")"
+browser_url="$(resolve_browser_url "$mode" "$name")"
+
+# Check if the tmux window already exists
+window_exists=false
+if ssh -o ConnectTimeout=5 "$REMOTE" \
+  "tmux list-windows -a -F '#{window_name}' 2>/dev/null | grep -qx '$name'" 2>/dev/null; then
+  window_exists=true
+fi
+
+# Build the SSH command for the terminal surface.
+# Strategy: attach to tmux and select the window if it exists,
+# otherwise create the session via cc/cx.
+if [[ "$window_exists" == true ]]; then
+  ssh_command="ssh -t $REMOTE 'tmux a \\; select-window -t \"$name\"'"
+else
+  ssh_command="ssh -t $REMOTE 'cd /home/ethan/olympus && TMUX= $mode $name; tmux a \\; select-window -t \"$name\"'"
+fi
+
+# Build the layout JSON. Use python for safe JSON encoding.
+layout="$(python3 -c "
+import json, sys
+layout = {
+    'direction': 'horizontal',
+    'split': 0.65,
+    'children': [
+        {
+            'pane': {
+                'surfaces': [{
+                    'type': 'terminal',
+                    'name': sys.argv[1],
+                    'command': sys.argv[2],
+                    'focus': True
+                }]
+            }
+        },
+        {
+            'pane': {
+                'surfaces': [
+                    {
+                        'type': 'browser',
+                        'name': 'Browser',
+                        'url': sys.argv[3]
+                    },
+                    {
+                        'type': 'terminal',
+                        'name': 'Shell',
+                        'command': sys.argv[4]
+                    }
+                ]
+            }
+        }
+    ]
+}
+print(json.dumps(layout))
+" "$name" "$ssh_command" "$browser_url" "ssh -t $REMOTE 'cd $worktree 2>/dev/null && exec \$SHELL -l || exec \$SHELL -l'"
+)"
+
+"$CMUX" new-workspace \
+  --name "$name" \
+  --description "$mode session on $REMOTE" \
+  --layout "$layout" \
+  --focus true
+
+printf 'Workspace "%s" created.\n' "$name"

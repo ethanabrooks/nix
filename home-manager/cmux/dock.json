@@ -1,0 +1,14 @@
+[
+  {
+    "id": "ethan-sessions",
+    "title": "Sessions on ethan",
+    "command": "ssh -o ConnectTimeout=5 ethan 'tmux list-windows -a -F \"#{window_name}  #{pane_current_path}  #{?window_active,*,}\"' 2>/dev/null || echo 'cannot reach ethan'",
+    "height": 120
+  },
+  {
+    "id": "ethan-cx-registry",
+    "title": "CX Registry",
+    "command": "ssh -o ConnectTimeout=5 ethan 'if [ -f ~/.cx/sessions.tsv ]; then column -s\"$(printf \"\\t\")\" -t ~/.cx/sessions.tsv | head -20; else echo \"no cx sessions\"; fi' 2>/dev/null || echo 'cannot reach ethan'",
+    "height": 100
+  }
+]

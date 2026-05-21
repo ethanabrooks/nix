@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+# ethan-sessions — List active sessions on ethan and open one in cmux.
+
+REMOTE=ethan
+CMUX="${CMUX_CLI:-cmux}"
+
+die() { printf 'ethan-sessions: %s\n' "$1" >&2; exit 1; }
+
+printf 'Fetching sessions from %s...\n' "$REMOTE"
+
+# Get tmux windows (the live source of truth)
+windows="$(ssh -o ConnectTimeout=5 "$REMOTE" \
+  'tmux list-windows -a -F "#{window_name}	#{pane_current_path}	#{session_name}:#{window_index}	#{window_active}"' 2>/dev/null)" \
+  || die "cannot reach tmux on $REMOTE"
+
+if [[ -z "$windows" ]]; then
+  echo "No tmux windows found on $REMOTE."
+  exit 0
+fi
+
+# Display as a table
+{
+  printf 'NAME\tWORKTREE\tTMUX\tACTIVE\n'
+  while IFS=$'\t' read -r wname wpath wtmux wactive; do
+    active=""
+    [[ "$wactive" == "1" ]] && active="*"
+    printf '%s\t%s\t%s\t%s\n' "$wname" "$wpath" "$wtmux" "$active"
+  done <<< "$windows"
+} | column -s$'\t' -t
+
+printf '\n'
+
+# Interactive selection
+if command -v fzf >/dev/null 2>&1; then
+  selected="$(echo "$windows" | fzf --prompt="open session> " --with-nth=1 --delimiter=$'\t' | cut -f1)" || exit 0
+else
+  printf 'Session name to open (or Enter to quit): '
+  read -r selected
+fi
+
+[[ -n "$selected" ]] || exit 0
+
+# Determine mode: check if it's in the cx registry
+is_cx="$(ssh -o ConnectTimeout=5 "$REMOTE" \
+  "grep -cP \"^${selected}\t\" ~/.cx/sessions.tsv 2>/dev/null" 2>/dev/null)" || is_cx="0"
+
+if [[ "$is_cx" -gt 0 ]]; then
+  exec ~/.config/cmux/bin/ethan-open cx "$selected"
+else
+  exec ~/.config/cmux/bin/ethan-open cc "$selected"
+fi
