@@ -4,16 +4,16 @@
 
 | Action | How |
 |--------|-----|
-| Open CC session | Cmd+Shift+C, or Command Palette > "CC Session" |
-| Open CX session | Command Palette > "CX Session" |
-| List all sessions | Cmd+Shift+A, or Command Palette > "List Sessions" |
+| New CC session | Cmd+Shift+C, or Command Palette > "New CC Session" |
+| New CX session | Command Palette > "New CX Session" |
+| Attach existing session | Cmd+Shift+A, or Command Palette > "Attach Session" |
 | Open VSCode for session | Cmd+Shift+V, or Command Palette > "VSCode on ethan" |
 | Open shell on ethan | Command Palette > "Shell on ethan" |
 | Quick SSH workspace | `cmux ssh ethan --name "my-task"` |
 
 ## Starting a New CC Session
 
-1. Press **Cmd+Shift+C** (or find "CC Session" in the Command Palette with Cmd+Shift+P)
+1. Press **Cmd+Shift+C** (or find "New CC Session" in the Command Palette with Cmd+Shift+P)
 2. Type the session name when prompted (e.g. `my-feature`)
 3. cmux creates a workspace with:
    - **Left pane (65%)**: Terminal SSH'd to ethan, attached to tmux, showing the `cc` session
@@ -52,13 +52,6 @@ Press **Cmd+Shift+V** and select a session. This opens VSCode connected to the s
 
 The URI format: `vscode://vscode-remote/ssh-remote+ethan/<worktree-path>`
 
-## Dock Panel (Right Sidebar)
-
-Press **Cmd+Shift+E** to open the right sidebar, then switch to the Dock tab. Two controls are available:
-
-- **Sessions on ethan**: Shows all tmux windows (live from `tmux list-windows`)
-- **CX Registry**: Shows the `cx` session registry
-
 ## How Persistence Works
 
 **tmux is the persistence layer, not cmux.** When you close your laptop:
@@ -84,8 +77,8 @@ Since tmux is the persistence layer, both laptops see the same sessions. Only on
 
 | Shortcut | Action |
 |----------|--------|
-| Cmd+Shift+C | Open CC session |
-| Cmd+Shift+A | List all sessions |
+| Cmd+Shift+C | New CC session |
+| Cmd+Shift+A | Attach existing session |
 | Cmd+Shift+V | Open VSCode for session |
 | Cmd+D | Split pane right |
 | Cmd+Shift+D | Split pane down |
@@ -99,7 +92,6 @@ Since tmux is the persistence layer, both laptops see the same sessions. Only on
 | Path | Purpose |
 |------|---------|
 | `~/.config/cmux/cmux.json` | Main config: actions, shortcuts, commands |
-| `~/.config/cmux/dock.json` | Dock panel controls |
 | `~/.config/cmux/bin/ethan-open` | Session workspace launcher |
 | `~/.config/cmux/bin/ethan-sessions` | Interactive session picker |
 | `~/.config/cmux/bin/ethan-vscode` | VSCode launcher |

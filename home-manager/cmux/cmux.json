@@ -5,32 +5,32 @@
   "actions": {
     "ethan-cc": {
       "type": "command",
-      "title": "CC Session",
-      "subtitle": "Open a Claude Code session on ethan",
+      "title": "New CC Session",
+      "subtitle": "Create a new Claude Code session on ethan (prompts for name)",
       "command": "~/.config/cmux/bin/ethan-open cc",
       "target": "newTabInCurrentPane",
-      "keywords": ["claude", "cc", "ethan", "session"],
+      "keywords": ["claude", "cc", "ethan", "new", "session"],
       "shortcut": "cmd+shift+c",
       "icon": { "type": "symbol", "name": "terminal" }
     },
-    "ethan-cx": {
+    "ethan-attach": {
       "type": "command",
-      "title": "CX Session",
-      "subtitle": "Open a Codex session on ethan",
-      "command": "~/.config/cmux/bin/ethan-open cx",
-      "target": "newTabInCurrentPane",
-      "keywords": ["codex", "cx", "ethan", "session"],
-      "icon": { "type": "symbol", "name": "terminal.fill" }
-    },
-    "ethan-sessions": {
-      "type": "command",
-      "title": "List Sessions",
-      "subtitle": "Show all sessions on ethan",
+      "title": "Attach Session",
+      "subtitle": "Pick an existing session on ethan to attach",
       "command": "~/.config/cmux/bin/ethan-sessions",
       "target": "newTabInCurrentPane",
-      "keywords": ["sessions", "list", "tmux", "ethan"],
+      "keywords": ["attach", "sessions", "list", "tmux", "ethan"],
       "shortcut": "cmd+shift+a",
       "icon": { "type": "symbol", "name": "list.bullet" }
+    },
+    "ethan-cx": {
+      "type": "command",
+      "title": "New CX Session",
+      "subtitle": "Create a new Codex session on ethan",
+      "command": "~/.config/cmux/bin/ethan-open cx",
+      "target": "newTabInCurrentPane",
+      "keywords": ["codex", "cx", "ethan", "new", "session"],
+      "icon": { "type": "symbol", "name": "terminal.fill" }
     },
     "ethan-vscode": {
       "type": "command",
@@ -60,16 +60,16 @@
         "cmux.newBrowser",
         "cmux.splitRight",
         "ethan-cc",
-        "ethan-sessions"
+        "ethan-attach"
       ]
     }
   },
 
   "commands": [
     {
-      "name": "Ethan: CC Session",
-      "description": "Create a cmux workspace for a Claude Code session on ethan",
-      "keywords": ["claude", "cc", "ethan"],
+      "name": "Ethan: Tmux Home",
+      "description": "SSH to ethan and attach to tmux (no specific session)",
+      "keywords": ["ethan", "tmux", "ssh", "home"],
       "workspace": {
         "name": "ethan",
         "cwd": "~",

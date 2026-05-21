@@ -32,6 +32,13 @@ pick_session() {
   fi
 }
 
+prompt_name() {
+  printf 'Session name: ' >&2
+  local name
+  read -r name
+  echo "$name"
+}
+
 resolve_worktree() {
   local mode="$1" name="$2"
   case "$mode" in
@@ -68,23 +75,25 @@ resolve_browser_url() {
 # Parse args
 mode="${1:-}"
 name="${2:-}"
+use_picker=false
 
 case "$mode" in
   cc|cx) ;;
   "")
     mode="cc"
-    name="$(pick_session)" || exit 1
-    [[ -n "$name" ]] || exit 1
+    use_picker=true
     ;;
   *)
-    # Treat first arg as name if it doesn't look like a mode
     name="$mode"
     mode="cc"
     ;;
 esac
 
-if [[ -z "$name" ]]; then
+if [[ -z "$name" && "$use_picker" == true ]]; then
   name="$(pick_session)" || exit 1
+  [[ -n "$name" ]] || exit 1
+elif [[ -z "$name" ]]; then
+  name="$(prompt_name)" || exit 1
   [[ -n "$name" ]] || exit 1
 fi
 
@@ -101,15 +110,25 @@ if ssh -o ConnectTimeout=5 "$REMOTE" \
 fi
 
 # Build the SSH command for the terminal surface.
-# Strategy: attach to tmux and select the window if it exists,
-# otherwise create the session via cc/cx.
 if [[ "$window_exists" == true ]]; then
+  # Attach to tmux and select the existing window
   ssh_command="ssh -t $REMOTE 'tmux a \\; select-window -t \"$name\"'"
 else
-  ssh_command="ssh -t $REMOTE 'cd /home/ethan/olympus && TMUX= $mode $name; tmux a \\; select-window -t \"$name\"'"
+  # New session: create the worktree and tmux window directly, then attach.
+  # This replicates what cc/cx does but works outside tmux.
+  case "$mode" in
+    cc)
+      ssh_command="ssh -t $REMOTE 'wt=\$HOME/worktrees/$name; if [ ! -d \"\$wt\" ]; then cd \$HOME/olympus && git worktree add \"\$wt\" -b \"$name\" 2>/dev/null || git worktree add \"\$wt\" \"$name\"; fi; tmux new-window -t main -n \"$name\" -c \"\$wt\" \"echo /remote-control $name | { claude --continue 2>/dev/null || claude; }; exec zsh\"; tmux a \\; select-window -t \"$name\"'"
+      ;;
+    cx)
+      # For cx, attach to tmux and let the user run cx <name> manually,
+      # since cx has complex multi-repo logic we shouldn't replicate.
+      ssh_command="ssh -t $REMOTE 'tmux a -t main'"
+      ;;
+  esac
 fi
 
-# Build the layout JSON. Use python for safe JSON encoding.
+# Build the layout JSON using python for safe encoding.
 layout="$(python3 -c "
 import json, sys
 layout = {

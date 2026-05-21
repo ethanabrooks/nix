@@ -194,7 +194,6 @@ in
   # cmux terminal multiplexer
   home.file = {
     ".config/cmux/cmux.json".source = ./home-manager/cmux/cmux.json;
-    ".config/cmux/dock.json".source = ./home-manager/cmux/dock.json;
     ".config/cmux/USAGE.md".source = ./home-manager/cmux/USAGE.md;
     ".config/cmux/bin/ethan-open" = {
       source = ./home-manager/cmux/bin/ethan-open;
