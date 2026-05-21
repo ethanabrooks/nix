@@ -4,81 +4,84 @@
 
 | Action | How |
 |--------|-----|
-| New CC session | Cmd+Shift+C, or Command Palette > "New CC Session" |
+| New/attach CC session | Cmd+Shift+C — fzf picker + free-text input |
 | New CX session | Command Palette > "New CX Session" |
-| Attach existing session | Cmd+Shift+A, or Command Palette > "Attach Session" |
-| Open VSCode for session | Cmd+Shift+V, or Command Palette > "VSCode on ethan" |
+| Open VSCode for session | Cmd+Shift+V |
+| Open copied path in VSCode | Cmd+Shift+E — opens clipboard path on ethan |
 | Open shell on ethan | Command Palette > "Shell on ethan" |
-| Quick SSH workspace | `cmux ssh ethan --name "my-task"` |
+| Cmd-click file path | Opens in VSCode with workspace (local or remote) |
 
-## Starting a New CC Session
+## Starting a Session (Cmd+Shift+C)
 
-1. Press **Cmd+Shift+C** (or find "New CC Session" in the Command Palette with Cmd+Shift+P)
-2. Type the session name when prompted (e.g. `my-feature`)
-3. cmux creates a workspace with:
-   - **Left pane (65%)**: Terminal SSH'd to ethan, attached to tmux, showing the `cc` session
-   - **Right pane (35%)**: Browser tab (for RC URL) + Shell tab (in the worktree)
+1. Press **Cmd+Shift+C**
+2. If existing tmux windows are found, an fzf picker appears — select one to attach, or type a new name to create
+3. If no tmux server is running, you're prompted for a name
+4. cmux creates a workspace with:
+   - **Left pane (65%)**: Terminal SSH'd to ethan, attached to tmux
+   - **Right pane (35%)**: Browser tab + Shell tab
 
-If the tmux window already exists, it attaches to it. If not, it runs `cc <name>` to create it.
+## Cmd-Click on File Paths
 
-## Starting a New CX Session
+Ghostty's shell integration detects file paths in terminal output. Cmd-click opens them in VSCode:
 
-Same flow as CC, but use "CX Session" from the Command Palette. It uses `cx <name>` on the remote instead.
+- **Local paths**: Opens with git root as workspace
+- **Remote paths (over SSH)**: Opens via VSCode Remote SSH with the git root as workspace
 
-## Reattaching to an Existing Session
+This works with any command that prints file paths — `find`, `rg --no-heading`, `git diff`, etc.
 
-Press **Cmd+Shift+A** to list all active tmux windows on ethan. Select one to open its workspace.
+**Tip**: Use `rg --no-heading` instead of `rg` to make every match line cmd-clickable (each line includes the full file path).
 
-Alternatively, run directly:
+## Opening a Copied Path (Cmd+Shift+E)
+
+1. Select and copy a remote file path from the terminal
+2. Press **Cmd+Shift+E**
+3. The script SSHs to ethan, gets the active tmux pane's CWD as workspace, and opens the file in VSCode
+
+## Persistence
+
+**tmux is the persistence layer, not cmux.** When you close your laptop, tmux on ethan keeps running. Reattach with Cmd+Shift+C.
+
+## New Machine Setup
+
+1. Install cmux.app manually
+2. Install VSCode (ensure `/usr/local/bin/code` exists)
+3. Clone `~/nix` and run `home-manager switch --flake ~/nix`
+4. Set up duti defaults (see below)
+
+### duti: Set VSCode as Default Editor
+
+duti sets VSCode as the default app for source files, so cmd-click opens VSCode instead of TextEdit:
+
 ```bash
-~/.config/cmux/bin/ethan-open cc search-apis
-~/.config/cmux/bin/ethan-open cx inference-cx
+duti -s com.microsoft.VSCode public.plain-text all
+duti -s com.microsoft.VSCode .py all
+duti -s com.microsoft.VSCode .js all
+duti -s com.microsoft.VSCode .ts all
+duti -s com.microsoft.VSCode .tsx all
+duti -s com.microsoft.VSCode .jsx all
+duti -s com.microsoft.VSCode .json all
+duti -s com.microsoft.VSCode .yaml all
+duti -s com.microsoft.VSCode .yml all
+duti -s com.microsoft.VSCode .toml all
+duti -s com.microsoft.VSCode .md all
+duti -s com.microsoft.VSCode .sh all
+duti -s com.microsoft.VSCode .lua all
+duti -s com.microsoft.VSCode .conf all
+duti -s com.microsoft.VSCode .cfg all
+duti -s com.microsoft.VSCode .ini all
+duti -s com.microsoft.VSCode .html all
+duti -s com.microsoft.VSCode .css all
 ```
 
-## Using the Browser Pane
-
-The browser pane starts at `about:blank`. When Claude Code prints the Remote Control URL in the terminal, click it — cmux intercepts terminal links and opens them in the browser pane automatically.
-
-## Opening VSCode
-
-Press **Cmd+Shift+V** and select a session. This opens VSCode connected to the session's worktree on ethan via SSH Remote.
-
-The URI format: `vscode://vscode-remote/ssh-remote+ethan/<worktree-path>`
-
-## How Persistence Works
-
-**tmux is the persistence layer, not cmux.** When you close your laptop:
-
-1. Your SSH connection drops
-2. tmux on ethan keeps running — Claude Code and Codex continue working
-3. When you reopen your laptop, create a new workspace to reattach
-
-cmux workspaces are disposable views into persistent tmux sessions. The agent state lives on ethan; cmux provides the local UI.
-
-## Multi-Laptop Use
-
-Both laptops should have:
-- cmux installed
-- `~/.ssh/config` with the `ethan` host configured
-- `~/.config/cmux/cmux.json` (copy from this machine)
-- `~/.config/cmux/bin/` helper scripts (copy from this machine)
-- `~/bin/cmux` symlink: `ln -sf /Applications/cmux.app/Contents/Resources/bin/cmux ~/bin/cmux`
-
-Since tmux is the persistence layer, both laptops see the same sessions. Only one can attach to a tmux window at a time (or use `tmux -CC` for shared viewing).
+Note: `.nix` files have a dynamic UTI that duti can't set. macOS will show a "no application set" dialog on first open — choose VSCode and check "Always Open With".
 
 ## Keyboard Shortcuts
 
 | Shortcut | Action |
 |----------|--------|
-| Cmd+Shift+C | New CC session |
-| Cmd+Shift+A | Attach existing session |
+| Cmd+Shift+C | New/attach CC session |
 | Cmd+Shift+V | Open VSCode for session |
-| Cmd+D | Split pane right |
-| Cmd+Shift+D | Split pane down |
-| Cmd+Shift+L | Open browser |
-| Cmd+L | Focus browser address bar |
-| Cmd+B | Toggle left sidebar |
-| Cmd+Shift+E | Toggle right sidebar |
+| Cmd+Shift+E | Open clipboard path in VSCode on ethan |
 
 ## Files
 
@@ -88,20 +91,14 @@ Since tmux is the persistence layer, both laptops see the same sessions. Only on
 | `~/.config/cmux/bin/ethan-open` | Session workspace launcher |
 | `~/.config/cmux/bin/ethan-sessions` | Interactive session picker |
 | `~/.config/cmux/bin/ethan-vscode` | VSCode launcher |
+| `~/.config/cmux/bin/ethan-editor` | Cmd-click handler (preferredEditor) |
+| `~/.config/cmux/bin/ethan-open-selection` | Clipboard path opener |
 | `~/bin/cmux` | Symlink to cmux CLI |
-
-### On ethan (remote)
-
-| Path | Purpose |
-|------|---------|
-| `/home/ethan/bin/cc` | Claude Code session launcher |
-| `/home/ethan/bin/cx` | Codex session launcher |
-| `~/.cx/sessions.tsv` | Codex session registry |
 
 ## Known Limitations
 
-1. **No cmd-click to VSCode.** cmux doesn't support custom cmd-click actions (like Ghostty's link regex). You can't cmd-click a `path:line` in the terminal to open it in VSCode. Use Cmd+Shift+V instead.
+1. **`.nix` files show "no application set" dialog** on first cmd-click. Choose VSCode and check "Always Open With".
 
-2. **cmux SSH workspaces don't install the remote daemon.** The SSH proxy for port forwarding (`localhost:8080` on the remote visible locally) requires the cmux remote daemon, which isn't installed on ethan. For local dev server previews, use standard SSH port forwarding: `ssh -L 8080:localhost:8080 ethan`.
+2. **cmux SSH workspaces don't install the remote daemon.** For local dev server previews, use standard SSH port forwarding: `ssh -L 8080:localhost:8080 ethan`.
 
-3. **Workspace-per-session is disposable.** cmux workspaces don't persist across cmux restarts. After restarting cmux, re-create workspaces with Cmd+Shift+C. The underlying tmux sessions on ethan are unaffected.
+3. **Workspaces are disposable.** cmux workspaces don't persist across restarts. Reattach with Cmd+Shift+C — the underlying tmux sessions on ethan are unaffected.
