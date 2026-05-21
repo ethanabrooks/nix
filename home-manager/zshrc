@@ -7,6 +7,19 @@ __osc7_cwd() {
 }
 precmd_functions+=(__osc7_cwd)
 
+# Ring bell after commands that take longer than 5 seconds
+__bell_on_long_command() {
+  if (( _cmd_start > 0 )) && (( SECONDS - _cmd_start >= 5 )); then
+    printf '\a'
+  fi
+  _cmd_start=0
+}
+__record_cmd_start() {
+  _cmd_start=$SECONDS
+}
+precmd_functions+=(__bell_on_long_command)
+preexec_functions+=(__record_cmd_start)
+
 # cc (Claude Code session manager) completion
 _cc() {
   local -a subcmds=(
