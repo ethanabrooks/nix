@@ -79,7 +79,7 @@ worktree="$(resolve_worktree "$mode" "$name")"
 # Handles all cases: no tmux server, server but no matching window, window exists.
 case "$mode" in
   cc)
-    ssh_command="ssh -t $REMOTE 'wt=\$HOME/worktrees/$name; if [ ! -d \"\$wt\" ]; then cd \$HOME/olympus && git worktree add \"\$wt\" -b \"$name\" 2>/dev/null || git worktree add \"\$wt\" \"$name\"; fi; if ! tmux has-session 2>/dev/null; then tmux new-session -d -s main -n \"$name\" -c \"\$wt\" \"echo /remote-control $name | { claude --continue 2>/dev/null || claude; }; exec zsh\"; elif ! tmux list-windows -a -F \"#{window_name}\" 2>/dev/null | grep -qx \"$name\"; then tmux new-window -n \"$name\" -c \"\$wt\" \"echo /remote-control $name | { claude --continue 2>/dev/null || claude; }; exec zsh\"; fi; tmux a \\; select-window -t \"$name\"'"
+    ssh_command="ssh -t $REMOTE 'wt=\$HOME/worktrees/$name; if [ ! -d \"\$wt\" ]; then cd \$HOME/olympus && git worktree add \"\$wt\" -b \"$name\" 2>/dev/null || git worktree add \"\$wt\" \"$name\"; fi; if ! tmux has-session 2>/dev/null; then tmux new-session -d -s main -n \"$name\" -c \"\$wt\" \"echo /remote-control $name | { claude --continue 2>/dev/null || claude; }; exec zsh\"; elif ! tmux list-windows -a -F \"#{window_name}\" 2>/dev/null | grep -qx \"$name\"; then tmux new-window -n \"$name\" -c \"\$wt\" \"echo /remote-control $name | { claude --continue 2>/dev/null || claude; }; exec zsh\"; fi; tmux new-session -A -t main -s \"view-$name\" \\; select-window -t \"$name\"'"
     ;;
   cx)
     ssh_command="ssh -t $REMOTE 'if tmux has-session 2>/dev/null; then tmux a; else tmux new-session -s main; fi'"
