@@ -219,6 +219,7 @@ in
       source = ./home-manager/cmux/bin/cc-tmux;
       executable = true;
     };
+    ".finicky.ts".source = ./home-manager/finicky.ts;
     "bin/cmux" = {
       text = ''
         #!/usr/bin/env bash
