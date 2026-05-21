@@ -105,18 +105,11 @@ layout = {
         },
         {
             'pane': {
-                'surfaces': [
-                    {
-                        'type': 'browser',
-                        'name': 'Browser',
-                        'url': 'about:blank'
-                    },
-                    {
-                        'type': 'terminal',
-                        'name': 'Shell',
-                        'command': sys.argv[3]
-                    }
-                ]
+                'surfaces': [{
+                    'type': 'terminal',
+                    'name': 'Shell',
+                    'command': sys.argv[3]
+                }]
             }
         }
     ]

@@ -18,7 +18,7 @@
 3. If no tmux server is running, you're prompted for a name
 4. cmux creates a workspace with:
    - **Left pane (65%)**: Terminal SSH'd to ethan, attached to tmux
-   - **Right pane (35%)**: Browser tab + Shell tab
+   - **Right pane (35%)**: Shell (SSH'd to worktree)
 
 ## Cmd-Click on File Paths
 
@@ -69,7 +69,6 @@ duti -s com.microsoft.VSCode .lua all
 duti -s com.microsoft.VSCode .conf all
 duti -s com.microsoft.VSCode .cfg all
 duti -s com.microsoft.VSCode .ini all
-duti -s com.microsoft.VSCode .html all
 duti -s com.microsoft.VSCode .css all
 ```
 
