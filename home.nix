@@ -39,6 +39,7 @@ in
 
       # macOS-specific
       coreutils
+      duti
     ];
   };
 
@@ -205,6 +206,14 @@ in
     };
     ".config/cmux/bin/ethan-vscode" = {
       source = ./home-manager/cmux/bin/ethan-vscode;
+      executable = true;
+    };
+    ".config/cmux/bin/ethan-editor" = {
+      source = ./home-manager/cmux/bin/ethan-editor;
+      executable = true;
+    };
+    ".config/cmux/bin/ethan-open-selection" = {
+      source = ./home-manager/cmux/bin/ethan-open-selection;
       executable = true;
     };
     "bin/cmux" = {

@@ -37,14 +37,7 @@ Alternatively, run directly:
 
 ## Using the Browser Pane
 
-The browser pane starts at `about:blank`. To load the Claude Code Remote Control URL:
-
-1. Inside the Claude Code session, run `/remote-control <name>` (if not already active)
-2. The RC URL appears in the terminal output
-3. Click the URL — cmux's browser intercepts terminal links automatically
-4. Or: copy the URL and paste it into the browser pane's address bar (Cmd+L)
-
-The `cc` script attempts to capture RC URLs automatically to `~/.cc/rc-urls.tsv`. If this works for your setup, the browser pane will auto-navigate on subsequent opens.
+The browser pane starts at `about:blank`. When Claude Code prints the Remote Control URL in the terminal, click it — cmux intercepts terminal links and opens them in the browser pane automatically.
 
 ## Opening VSCode
 
@@ -103,15 +96,12 @@ Since tmux is the persistence layer, both laptops see the same sessions. Only on
 |------|---------|
 | `/home/ethan/bin/cc` | Claude Code session launcher |
 | `/home/ethan/bin/cx` | Codex session launcher |
-| `~/.cc/rc-urls.tsv` | Captured RC URLs (auto-populated by `cc`) |
 | `~/.cx/sessions.tsv` | Codex session registry |
 
 ## Known Limitations
 
-1. **RC URL auto-capture is best-effort.** The `cc` script captures URLs by scraping the tmux pane 15 seconds after launch. If Claude Code takes longer to emit the URL, or the URL pattern doesn't match `https://...claude...`, it won't be captured. Manual paste into the browser pane works as a fallback.
+1. **No cmd-click to VSCode.** cmux doesn't support custom cmd-click actions (like Ghostty's link regex). You can't cmd-click a `path:line` in the terminal to open it in VSCode. Use Cmd+Shift+V instead.
 
-2. **No cmd-click to VSCode.** cmux doesn't support custom cmd-click actions (like Ghostty's link regex). You can't cmd-click a `path:line` in the terminal to open it in VSCode. Use Cmd+Shift+V instead.
+2. **cmux SSH workspaces don't install the remote daemon.** The SSH proxy for port forwarding (`localhost:8080` on the remote visible locally) requires the cmux remote daemon, which isn't installed on ethan. For local dev server previews, use standard SSH port forwarding: `ssh -L 8080:localhost:8080 ethan`.
 
-3. **cmux SSH workspaces don't install the remote daemon.** The SSH proxy for port forwarding (`localhost:8080` on the remote visible locally) requires the cmux remote daemon, which isn't installed on ethan. For local dev server previews, use standard SSH port forwarding: `ssh -L 8080:localhost:8080 ethan`.
-
-4. **Workspace-per-session is disposable.** cmux workspaces don't persist across cmux restarts. After restarting cmux, re-create workspaces with Cmd+Shift+C or Cmd+Shift+A. The underlying tmux sessions on ethan are unaffected.
+3. **Workspace-per-session is disposable.** cmux workspaces don't persist across cmux restarts. After restarting cmux, re-create workspaces with Cmd+Shift+C. The underlying tmux sessions on ethan are unaffected.

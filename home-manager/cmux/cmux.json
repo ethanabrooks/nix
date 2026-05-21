@@ -6,22 +6,12 @@
     "ethan-cc": {
       "type": "command",
       "title": "New CC Session",
-      "subtitle": "Create a new Claude Code session on ethan (prompts for name)",
+      "subtitle": "Open or create a Claude Code session on ethan",
       "command": "~/.config/cmux/bin/ethan-open cc",
       "target": "newTabInCurrentPane",
       "keywords": ["claude", "cc", "ethan", "new", "session"],
       "shortcut": "cmd+shift+c",
       "icon": { "type": "symbol", "name": "terminal" }
-    },
-    "ethan-attach": {
-      "type": "command",
-      "title": "Attach Session",
-      "subtitle": "Pick an existing session on ethan to attach",
-      "command": "~/.config/cmux/bin/ethan-sessions",
-      "target": "newTabInCurrentPane",
-      "keywords": ["attach", "sessions", "list", "tmux", "ethan"],
-      "shortcut": "cmd+shift+a",
-      "icon": { "type": "symbol", "name": "list.bullet" }
     },
     "ethan-cx": {
       "type": "command",
@@ -50,6 +40,16 @@
       "target": "newTabInCurrentPane",
       "keywords": ["ssh", "ethan", "shell"],
       "icon": { "type": "symbol", "name": "network" }
+    },
+    "ethan-open-in-vscode": {
+      "type": "command",
+      "title": "Open in VSCode (ethan)",
+      "subtitle": "Open copied path in VSCode via SSH Remote",
+      "command": "~/.config/cmux/bin/ethan-open-selection",
+      "target": "newTabInCurrentPane",
+      "keywords": ["vscode", "open", "path", "file", "ethan"],
+      "shortcut": "cmd+shift+e",
+      "icon": { "type": "symbol", "name": "arrow.up.right.square" }
     }
   },
 
@@ -59,8 +59,7 @@
         "cmux.newTerminal",
         "cmux.newBrowser",
         "cmux.splitRight",
-        "ethan-cc",
-        "ethan-attach"
+        "ethan-cc"
       ]
     }
   },
@@ -111,8 +110,13 @@
     }
   ],
 
+  "app": {
+    "openSupportedFilesInCmux": false,
+    "preferredEditor": "/Users/ethan/.config/cmux/bin/ethan-editor"
+  },
+
   "browser": {
-    "openTerminalLinksInCmuxBrowser": true,
-    "interceptTerminalOpenCommandInCmuxBrowser": true
+    "openTerminalLinksInCmuxBrowser": false,
+    "interceptTerminalOpenCommandInCmuxBrowser": false
   }
 }
