@@ -25,7 +25,6 @@ in
       speedtest-cli
       tree
       uv
-      wezterm
 
       # Container tools
       colima
