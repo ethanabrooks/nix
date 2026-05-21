@@ -49,31 +49,11 @@ resolve_worktree() {
   esac
 }
 
-build_cc_remote_command() {
-  local name="$1"
-  local wt="\$HOME/worktrees/$name"
-  local claude_cmd="echo /remote-control $name | { claude --continue 2>/dev/null || claude; }; exec zsh"
-
-  cat <<REMOTE_EOF
-    wt="$wt"
-
-    # Ensure worktree exists
-    if [ ! -d "\$wt" ]; then
-      cd \$HOME/olympus
-      git worktree add "\$wt" -b "$name" 2>/dev/null \
-        || git worktree add "\$wt" "$name"
-    fi
-
-    # Ensure tmux window exists
-    if ! tmux has-session 2>/dev/null; then
-      tmux new-session -d -s main -n "$name" -c "\$wt" "$claude_cmd"
-    elif ! tmux list-windows -a -F '#{window_name}' 2>/dev/null | grep -qx "$name"; then
-      tmux new-window -n "$name" -c "\$wt" "$claude_cmd"
-    fi
-
-    # Attach via grouped session for independent window selection
-    tmux new-session -A -t main -s "view-$name" \; select-window -t "$name"
-REMOTE_EOF
+deploy_remote_helper() {
+  local script_dir
+  script_dir="$(cd "$(dirname "$0")" && pwd)"
+  ssh -o ConnectTimeout=5 "$REMOTE" 'cat > ~/bin/cc-tmux && chmod +x ~/bin/cc-tmux' \
+    < "$script_dir/cc-tmux"
 }
 
 # Parse args
@@ -95,15 +75,13 @@ printf 'Resolving session "%s" (%s)...\n' "$name" "$mode"
 
 worktree="$(resolve_worktree "$mode" "$name")"
 
-# Build SSH commands for the workspace surfaces
+# Deploy remote helper script
+deploy_remote_helper
+
+# Build SSH commands for workspace surfaces
 case "$mode" in
-  cc)
-    remote_script="$(build_cc_remote_command "$name")"
-    ssh_command="ssh -t $REMOTE '$remote_script'"
-    ;;
-  cx)
-    ssh_command="ssh -t $REMOTE 'tmux new-session -A -s main'"
-    ;;
+  cc) ssh_command="ssh -t $REMOTE cc-tmux $name" ;;
+  cx) ssh_command="ssh -t $REMOTE tmux new-session -A -s main" ;;
 esac
 
 shell_command="ssh -t $REMOTE 'cd $worktree 2>/dev/null && exec \$SHELL -l || exec \$SHELL -l'"

@@ -215,6 +215,10 @@ in
       source = ./home-manager/cmux/bin/ethan-open-selection;
       executable = true;
     };
+    ".config/cmux/bin/cc-tmux" = {
+      source = ./home-manager/cmux/bin/cc-tmux;
+      executable = true;
+    };
     "bin/cmux" = {
       text = ''
         #!/usr/bin/env bash

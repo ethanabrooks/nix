@@ -1,0 +1,24 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+name="$1"
+wt="$HOME/worktrees/$name"
+claude_cmd="echo /remote-control $name | { claude --continue 2>/dev/null || claude; }; exec zsh"
+
+# Ensure worktree exists
+if [ ! -d "$wt" ]; then
+  cd "$HOME/olympus"
+  git worktree add "$wt" -b "$name" 2>/dev/null \
+    || git worktree add "$wt" "$name"
+fi
+
+# Ensure tmux window exists
+if ! tmux has-session 2>/dev/null; then
+  tmux new-session -d -s main -n "$name" -c "$wt" "$claude_cmd"
+elif ! tmux list-windows -a -F '#{window_name}' 2>/dev/null | grep -qx "$name"; then
+  tmux new-window -n "$name" -c "$wt" "$claude_cmd"
+fi
+
+# Kill stale view session so we get a fresh current-window pointer
+tmux kill-session -t "view-$name" 2>/dev/null || true
+exec tmux new-session -t main -s "view-$name" \; select-window -t "$name"
