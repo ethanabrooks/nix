@@ -150,6 +150,8 @@
       ))
       fzf-lua # fuzzy finding: files, grep, buffers, ...
       blink-cmp # completion popup (Rust fuzzy matcher, prebuilt by nix)
+      gitsigns-nvim # changed lines in the gutter; preview, stage, reset, blame per hunk
+      diffview-nvim # side-by-side diffs: working tree, branch vs main, file history, merges
       which-key-nvim # popup listing the keys that can follow a prefix
       nvim-lspconfig # default configs (cmd, filetypes, root markers) for the servers below
     ];

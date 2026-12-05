@@ -224,3 +224,52 @@ vim.api.nvim_create_autocmd("MenuPopup", {
     end
   end,
 })
+
+-- Git ----------------------------------------------------------------------------------------
+-- Gutter: │ added/changed lines, _ deleted. ]h / [h jump between changes ("hunks"); <leader>g…
+-- acts on them. ih selects a hunk (e.g. dih deletes it, vih selects it).
+
+local gitsigns = require("gitsigns")
+gitsigns.setup({
+  on_attach = function(buf)
+    local function bmap(mode, lhs, rhs, desc)
+      vim.keymap.set(mode, lhs, rhs, { buffer = buf, desc = desc })
+    end
+    local function selected_lines()
+      return { vim.fn.line("."), vim.fn.line("v") }
+    end
+    bmap("n", "]h", function() gitsigns.nav_hunk("next") end, "Next change")
+    bmap("n", "[h", function() gitsigns.nav_hunk("prev") end, "Previous change")
+    bmap("n", "<leader>gp", gitsigns.preview_hunk_inline, "Preview change")
+    bmap("n", "<leader>gs", gitsigns.stage_hunk, "Stage / unstage change")
+    bmap("x", "<leader>gs", function() gitsigns.stage_hunk(selected_lines()) end, "Stage selection")
+    bmap("n", "<leader>gr", gitsigns.reset_hunk, "Reset change")
+    bmap("x", "<leader>gr", function() gitsigns.reset_hunk(selected_lines()) end, "Reset selection")
+    bmap("n", "<leader>gS", gitsigns.stage_buffer, "Stage file")
+    bmap("n", "<leader>gb", function() gitsigns.blame_line({ full = true }) end, "Blame this line")
+    bmap("n", "<leader>gB", gitsigns.toggle_current_line_blame, "Toggle inline blame")
+    bmap({ "o", "x" }, "ih", gitsigns.select_hunk, "Change (hunk)")
+  end,
+})
+
+-- diffview: full-screen side-by-side review. In it, Tab / Shift-Tab step through files, - stages
+-- a file, <leader>e toggles the file list, and <leader>gq closes it.
+require("diffview").setup({
+  enhanced_diff_hl = true,
+  use_icons = false, -- until icons are added
+})
+
+local function default_branch()
+  local ref = vim.fn.systemlist({ "git", "rev-parse", "--abbrev-ref", "origin/HEAD" })[1]
+  return vim.v.shell_error == 0 and ref or "origin/main"
+end
+
+wk.add({ { "<leader>g", group = "git" } })
+map("<leader>gd", "<cmd>DiffviewOpen<CR>", "Review uncommitted changes")
+map("<leader>gm", function()
+  vim.cmd("DiffviewOpen " .. default_branch() .. "...HEAD")
+end, "Review branch vs main")
+map("<leader>gh", "<cmd>DiffviewFileHistory %<CR>", "History of this file")
+map("<leader>gH", "<cmd>DiffviewFileHistory<CR>", "History of the repo")
+map("<leader>gq", "<cmd>DiffviewClose<CR>", "Close review")
+map("<leader>gf", fzf.git_status, "Changed files")
