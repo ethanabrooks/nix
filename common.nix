@@ -117,6 +117,7 @@
     defaultEditor = true;
     plugins = with pkgs.vimPlugins; [
       fzf-lua # fuzzy finding: files, grep, buffers, ...
+      which-key-nvim # popup listing the keys that can follow a prefix
       nvim-lspconfig # default configs (cmd, filetypes, root markers) for the servers below
     ];
     # Tools plugins shell out to (on nvim's PATH only)

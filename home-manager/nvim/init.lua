@@ -156,3 +156,43 @@ vim.diagnostic.config({
   virtual_text = { current_line = true }, -- inline message only on the cursor's line
   float = { border = "rounded", source = "if_many" },
 })
+
+-- Discoverability ----------------------------------------------------------------------------
+-- which-key: pause after <space>, g, [, ], z, " or Ctrl-w and a popup lists what can follow.
+-- <space>? lists this buffer's own keys (e.g. the LSP ones).
+
+local wk = require("which-key")
+wk.setup({ preset = "helix" })
+wk.add({
+  { "<leader>f", group = "find" },
+  { "<leader>?", function() wk.show({ global = false }) end, desc = "Keys for this buffer" },
+})
+
+-- Right-click menu: add LSP actions next to Neovim's "Go to definition" (Ctrl-click also goes
+-- to the definition, Ctrl-right-click comes back).
+local lsp_menu = {
+  { "References", "<Cmd>lua require('fzf-lua').lsp_references()<CR>" },
+  { "Implementations", "<Cmd>lua require('fzf-lua').lsp_implementations()<CR>" },
+  { "Hover\\ docs", "<Cmd>lua vim.lsp.buf.hover()<CR>" },
+  { "Rename", "<Cmd>lua vim.lsp.buf.rename()<CR>" },
+  { "Code\\ action", "<Cmd>lua vim.lsp.buf.code_action()<CR>" },
+}
+for _, item in ipairs(lsp_menu) do
+  vim.cmd(("anoremenu .400 PopUp.%s %s"):format(item[1], item[2]))
+end
+vim.cmd([[
+  aunmenu PopUp.Go\ to\ definition
+  anoremenu .399 PopUp.Go\ to\ definition <Cmd>lua vim.lsp.buf.definition()<CR>
+  anoremenu .401 PopUp.-lsp- <Nop>
+  aunmenu PopUp.How-to\ disable\ mouse
+  aunmenu PopUp.-2-
+]])
+vim.api.nvim_create_autocmd("MenuPopup", {
+  group = vim.api.nvim_create_augroup("lsp-popup", { clear = true }),
+  callback = function()
+    local state = vim.lsp.get_clients({ bufnr = 0 })[1] and "enable" or "disable"
+    for _, item in ipairs(lsp_menu) do
+      vim.cmd(("anoremenu %s PopUp.%s"):format(state, item[1]))
+    end
+  end,
+})
