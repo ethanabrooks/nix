@@ -47,10 +47,15 @@ opt.clipboard = "unnamedplus"
 opt.list = true
 opt.listchars = { tab = "» ", trail = "·", nbsp = "␣" }
 
--- Indentation comes from filetype plugins and .editorconfig (built in); these are fallbacks
+-- Indent with two spaces everywhere (Tab inserts them, >> shifts by them). A project's
+-- .editorconfig still overrides this. Python and Rust ship a "recommended style" of four spaces;
+-- turn that off so they follow these settings too.
 opt.expandtab = true
 opt.shiftwidth = 2
 opt.tabstop = 2
+opt.softtabstop = -1 -- Tab / Backspace move by shiftwidth
+vim.g.python_recommended_style = 0
+vim.g.rust_recommended_style = 0
 
 -- Reload files changed on disk (e.g. by Claude Code) when you come back to them
 opt.autoread = true
@@ -130,10 +135,23 @@ vim.lsp.config("lua_ls", {
   },
 })
 -- Completion (blink.cmp): suggestions from the language servers, file paths, snippets and words
--- in the buffer. Tab accepts, Ctrl-n / Ctrl-p (or arrows) move, Ctrl-e dismisses,
--- Ctrl-space opens it by hand.
+-- in the buffer. Ctrl-n / Ctrl-p (or arrows) move, Ctrl-e dismisses, Ctrl-space opens it by hand.
+--
+-- Tab, like VS Code: accepts the completion menu if it's open, else the grey AI suggestion if
+-- there is one, else jumps to the next snippet field, else indents.
+local function accept_ai_suggestion()
+  local ai = package.loaded["minuet.virtualtext"] -- only once minuet has loaded
+  if ai and ai.action.is_visible() then
+    vim.schedule(ai.action.accept) -- blink's key handler can't edit text itself; insert right after
+    return true
+  end
+end
+
 require("blink.cmp").setup({
-  keymap = { preset = "super-tab" },
+  keymap = {
+    preset = "super-tab",
+    ["<Tab>"] = { "select_and_accept", accept_ai_suggestion, "snippet_forward", "fallback" },
+  },
   completion = {
     documentation = { auto_show = true, auto_show_delay_ms = 300 },
   },
@@ -143,8 +161,7 @@ require("blink.cmp").setup({
 vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
 
 -- Inline AI suggestions (minuet): Claude's guess at what comes next, as grey text after the cursor
--- while you type in insert mode. Ctrl-l accepts it, Ctrl-] asks for another (or for one now);
--- typing past it dismisses it. Loaded on first entry to insert mode, so it costs nothing at
+-- while you type in insert mode. Tab accepts it (see Completion above); typing past it dismisses it. Loaded on first entry to insert mode, so it costs nothing at
 -- startup.
 --
 -- The API key comes from $ANTHROPIC_API_KEY if set, else from Google Secret Manager via gcloud
@@ -196,7 +213,6 @@ vim.api.nvim_create_autocmd("InsertEnter", {
       },
       virtualtext = {
         auto_trigger_ft = { "*" },
-        keymap = { accept = "<C-l>", next = "<C-]>" },
         show_on_completion_menu = false, -- don't stack grey text under blink's popup
       },
       debounce = 400, -- wait for a pause in typing before asking
