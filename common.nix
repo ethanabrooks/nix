@@ -1,5 +1,11 @@
 # Config shared by the Mac (home.nix + terminal.nix) and the dev VM (vm.nix).
-{ config, lib, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  pkgs-new,
+  ...
+}:
 
 {
   programs.home-manager.enable = true;
@@ -102,15 +108,77 @@
     };
   };
 
-  # Neovim: deliberately minimal, to be rebuilt from scratch.
+  # Neovim: plugins come from nixpkgs (pinned by flake.lock); configuration is in
+  # home-manager/nvim/init.lua.
   programs.neovim = {
     enable = true;
     viAlias = true;
     vimAlias = true;
     defaultEditor = true;
-    extraConfig = ''
-      set clipboard=unnamedplus
-    '';
+    plugins = with pkgs.vimPlugins; [
+      catppuccin-nvim # colorscheme: latte (light) / mocha (dark), following the terminal
+      # Syntax highlighting from real parsers instead of regexes
+      (nvim-treesitter.withPlugins (
+        p: with p; [
+          bash
+          css
+          diff
+          dockerfile
+          git_rebase
+          gitcommit
+          go
+          html
+          javascript
+          json
+          lua
+          markdown
+          markdown_inline
+          nix
+          proto
+          python
+          query
+          regex
+          rust
+          sql
+          toml
+          tsx
+          typescript
+          vim
+          vimdoc
+          yaml
+        ]
+      ))
+      fzf-lua # fuzzy finding: files, grep, buffers, ...
+      blink-cmp # completion popup (Rust fuzzy matcher, prebuilt by nix)
+      minuet-ai-nvim # inline AI suggestions (grey text) from Claude; needs ANTHROPIC_API_KEY
+      plenary-nvim # minuet's HTTP requests
+      gitsigns-nvim # changed lines in the gutter; preview, stage, reset, blame per hunk
+      diffview-nvim # side-by-side diffs: working tree, branch vs main, file history, merges
+      which-key-nvim # popup listing the keys that can follow a prefix
+      nvim-lspconfig # default configs (cmd, filetypes, root markers) for the servers below
+    ];
+    # Tools plugins shell out to. Put first on nvim's PATH (extraPackages alone are appended), so a
+    # stale copy on the shell's PATH (e.g. a broken pip-installed pyright on the VM) can't shadow them.
+    extraWrapperArgs = [
+      "--prefix"
+      "PATH"
+      ":"
+      (lib.makeBinPath config.programs.neovim.extraPackages)
+    ];
+    extraPackages = with pkgs; [
+      fd # fzf-lua file search (respects .gitignore)
+      ripgrep # fzf-lua grep
+
+      # Language servers
+      pyright # Python: types, definitions, references
+      # Python lint diagnostics and quick fixes. Newer pin: olympus's ruff.toml uses 0.15 rules.
+      pkgs-new.ruff
+      typescript-language-server # TypeScript / JavaScript
+      typescript
+      lua-language-server # this config
+      nixd # nix files in this repo
+    ];
+    extraLuaConfig = builtins.readFile ./home-manager/nvim/init.lua;
   };
 
   # Tmux. On the VM the long-running server is the system tmux; keep nixpkgs' tmux at the same
