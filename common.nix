@@ -14,6 +14,17 @@
     enable = true;
     enableZshIntegration = true;
     nix-direnv.enable = true;
+    # Some repos (e.g. olympus) run a bare `use flake` whenever nix is installed, even without a
+    # flake.nix. Skip it there instead of failing (and re-evaluating) on every prompt.
+    stdlib = ''
+      eval "$(declare -f use_flake | sed '1s/^use_flake/_nix_direnv_use_flake/')"
+      use_flake() {
+        if [[ $# -eq 0 && ! -f flake.nix ]]; then
+          return 0
+        fi
+        _nix_direnv_use_flake "$@"
+      }
+    '';
   };
 
   programs.fzf = {
