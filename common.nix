@@ -1,0 +1,148 @@
+# Config shared by the Mac (home.nix + terminal.nix) and the dev VM (vm.nix).
+{ config, lib, ... }:
+
+{
+  programs.home-manager.enable = true;
+
+  # Shell integrations
+  programs.dircolors = {
+    enable = true;
+    enableZshIntegration = true;
+  };
+
+  programs.direnv = {
+    enable = true;
+    enableZshIntegration = true;
+    nix-direnv.enable = true;
+    # Some repos (e.g. olympus) run a bare `use flake` whenever nix is installed, even without a
+    # flake.nix. Skip it there instead of failing (and re-evaluating) on every prompt.
+    stdlib = ''
+      eval "$(declare -f use_flake | sed '1s/^use_flake/_nix_direnv_use_flake/')"
+      use_flake() {
+        if [[ $# -eq 0 && ! -f flake.nix ]]; then
+          return 0
+        fi
+        _nix_direnv_use_flake "$@"
+      }
+    '';
+  };
+
+  programs.fzf = {
+    enable = true;
+    enableZshIntegration = true;
+  };
+
+  programs.starship = {
+    enable = true;
+    enableZshIntegration = true;
+    settings = {
+      format = "$hostname$directory$git_branch$git_state$git_status$cmd_duration$line_break$python$character";
+      directory.style = "blue";
+      # Only over SSH, and quietly: just the name, no user or globe.
+      hostname = {
+        ssh_only = true;
+        format = "[$hostname]($style) ";
+        style = "bright-black";
+      };
+      character = {
+        success_symbol = "[❯](purple)";
+        error_symbol = "[❯](red)";
+        vimcmd_symbol = "[❮](green)";
+      };
+      git_branch = {
+        format = "[$branch]($style)";
+        style = "bright-black";
+      };
+      git_status = {
+        format = "[[(*$conflicted$untracked$modified$staged$renamed$deleted)](218) ($ahead_behind$stashed)]($style)";
+        style = "cyan";
+        conflicted = "​";
+        untracked = "​";
+        modified = "​";
+        staged = "​";
+        renamed = "​";
+        deleted = "​";
+        stashed = "";
+        ahead = "↑$count";
+        behind = "↓$count";
+        diverged = "↑$ahead_count↓$behind_count";
+      };
+      git_state = {
+        format = "\\([$state( $progress_current/$progress_total)]($style)\\) ";
+        style = "bright-black";
+      };
+      cmd_duration = {
+        format = "[$duration]($style) ";
+        style = "yellow";
+      };
+      python = {
+        format = "[$virtualenv]($style) ";
+        style = "bright-black";
+        detect_extensions = [ ];
+        detect_files = [ ];
+      };
+    };
+  };
+
+  # Git
+  programs.git = {
+    enable = true;
+    settings = {
+      user = {
+        name = "ethanabrooks";
+        email = "ethanabrooks@gmail.com";
+      };
+      alias = {
+        br = "branch";
+        cm = "commit -am";
+        co = "checkout";
+        df = "diff";
+        lg = "log --oneline";
+      };
+    };
+  };
+
+  # Neovim: deliberately minimal, to be rebuilt from scratch.
+  programs.neovim = {
+    enable = true;
+    viAlias = true;
+    vimAlias = true;
+    defaultEditor = true;
+    extraConfig = ''
+      set clipboard=unnamedplus
+    '';
+  };
+
+  # Tmux. On the VM the long-running server is the system tmux; keep nixpkgs' tmux at the same
+  # version (3.5a) or new clients won't be able to attach to it.
+  programs.tmux = {
+    enable = true;
+    keyMode = "vi";
+    escapeTime = 0;
+    mouse = true;
+    historyLimit = 500000;
+    terminal = "tmux-256color";
+    sensibleOnTop = false;
+    extraConfig = builtins.readFile ./home-manager/tmux.conf;
+  };
+
+  # Zsh
+  programs.zsh = {
+    enable = true;
+    autocd = true;
+    syntaxHighlighting.enable = true;
+    autosuggestion.enable = true;
+
+    initContent = lib.mkMerge [
+      (lib.mkBefore ''
+        export PATH=${config.home.homeDirectory}/bin:${config.home.homeDirectory}/.local/bin:$PATH
+      '')
+      (builtins.readFile ./home-manager/zshrc)
+    ];
+
+    shellAliases = {
+      ll = "ls -l";
+      ls = "ls --color=auto";
+    };
+  };
+}

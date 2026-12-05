@@ -1,6 +1,6 @@
 # Mac + dev VM Setup with Nix + Home Manager
 
-Declaratively installs CLI tools and shell settings from a single file (`home.nix`). Edit it, run `update`, done. Clone on another machine for the same setup.
+Declaratively installs CLI tools and shell settings: shared config in `common.nix`, Mac-only in `home.nix` + `terminal.nix`, VM-only in `vm.nix`. Edit it, run `update`, done. Clone on another machine for the same setup.
 
 ## Fresh machine setup
 
@@ -45,14 +45,17 @@ git clone git@github.com:ethanabrooks/nix.git ~/.config/home-manager
 nix run home-manager -- switch -b pre-hm --flake ~/.config/home-manager#vm
 ```
 
-The VM keeps the system tmux (apt): a nix tmux of a different version can't attach to a running server.
+tmux comes from nixpkgs on both machines. If the VM already has a tmux server running from another tmux (e.g. apt), keep the
+versions equal or the new client can't attach; restart the server otherwise.
+
+The first `switch` moves existing `~/.zshrc`, `~/.zshenv`, etc. aside as `*.pre-hm`. Also move aside `~/.gitconfig`
+(it would override home-manager's `~/.config/git/config`) and any old `~/.config/nvim`.
 
 ## Day-to-day
 
 ```bash
-nvim ~/.config/home-manager/home.nix   # edit config
-update                                  # apply changes (Mac)
-home-manager switch --flake ~/.config/home-manager#vm   # apply changes (VM)
+nvim ~/.config/home-manager/common.nix # edit config
+update                                  # apply changes (Mac and VM)
 cd ~/.config/home-manager && nix flake update && update  # update packages
 ```
 
@@ -62,13 +65,14 @@ cd ~/.config/home-manager && nix flake update && update  # update packages
 |------|---------|
 | `flake.nix` | Pins nixpkgs and home-manager versions |
 | `flake.lock` | Lockfile (commit this) |
-| `home.nix` | All packages, programs, and shell config |
-| `home-manager/tmux.conf` | Tmux settings |
-| `home-manager/zshrc` | Extra zsh config |
+| `common.nix` | Shared by Mac and VM: zsh, starship, git, fzf, direnv, dircolors, neovim, tmux |
+| `home.nix` | Mac only: packages, launchd agents, finicky |
+| `home-manager/tmux.conf` | Tmux settings (shared; prefix `C-s`) |
+| `home-manager/zshrc` | Extra zsh config (shared) |
 | `terminal.nix` | Mac: Ghostty config, `~/.local/bin/vm` (auto-reconnecting ssh + tmux), URL-opener launchd agent |
-| `vm.nix` | VM: `~/.tmux.conf`, URL picker scripts |
+| `vm.nix` | VM only: zsh extras, git extras (delta, gh credentials), URL picker |
 | `vm-settings.nix` | VM host, home, workdir, tmux session name (shared by both) |
-| `home-manager/vm/tmux.conf` | VM tmux settings (prefix `C-s`) |
+| `home-manager/vm/zshrc` | VM zsh extras: nvm, pyenv, conda, gcloud, go, bun, pnpm, … |
 
 ## Terminal + VM
 

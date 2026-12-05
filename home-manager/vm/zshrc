@@ -1,0 +1,101 @@
+# VM-only zsh setup (appended after common.nix's zsh config). Vi mode, history, autocd, aliases,
+# dircolors, direnv, fzf, starship, syntax highlighting and compinit come from common.nix.
+
+# nvm (https://github.com/nvm-sh/nvm): switch node versions on .nvmrc
+export NVM_DIR="$HOME/.nvm"
+[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh"
+[ -s "$NVM_DIR/bash_completion" ] && \. "$NVM_DIR/bash_completion"
+autoload -U add-zsh-hook
+load-nvmrc() {
+  local nvmrc_path
+  nvmrc_path="$(nvm_find_nvmrc)"
+  if [ -n "$nvmrc_path" ]; then
+    local nvmrc_node_version
+    nvmrc_node_version=$(nvm version "$(cat "${nvmrc_path}")")
+    if [ "$nvmrc_node_version" = "N/A" ]; then
+      nvm install
+    elif [ "$nvmrc_node_version" != "$(nvm version)" ]; then
+      nvm use
+    fi
+  elif [ -n "$(PWD=$OLDPWD nvm_find_nvmrc)" ] && [ "$(nvm version)" != "$(nvm version default)" ]; then
+    echo "Reverting to nvm default version"
+    nvm use default
+  fi
+}
+add-zsh-hook chpwd load-nvmrc
+load-nvmrc
+
+# pyenv
+export PYENV_ROOT="$HOME/.pyenv"
+export PATH="$PYENV_ROOT/bin:$PATH"
+if command -v pyenv 1>/dev/null 2>&1; then
+  eval "$(pyenv init --path)"
+  eval "$(pyenv init -)"
+fi
+
+# envman
+[ -s "$HOME/.config/envman/load.sh" ] && source "$HOME/.config/envman/load.sh"
+
+# go
+export PATH=$PATH:/usr/local/go/bin
+export PATH=$PATH:$(go env GOPATH)/bin
+
+# bun
+[ -s "$HOME/.bun/_bun" ] && source "$HOME/.bun/_bun"
+export BUN_INSTALL="$HOME/.bun"
+export PATH="$BUN_INSTALL/bin:$PATH"
+
+# pnpm
+export PNPM_HOME="$HOME/.local/share/pnpm"
+case ":$PATH:" in
+  *":$PNPM_HOME:"*) ;;
+  *) export PATH="$PNPM_HOME:$PATH" ;;
+esac
+
+# temporal, pulumi
+export PATH=$PATH:$HOME/.temporalio/bin
+export PATH=$PATH:$HOME/.pulumi/bin
+
+# Google Cloud SDK
+export PATH=$PATH:$HOME/google-cloud-sdk/bin
+[ -f "$HOME/google-cloud-sdk/path.zsh.inc" ] && . "$HOME/google-cloud-sdk/path.zsh.inc"
+[ -f "$HOME/google-cloud-sdk/completion.zsh.inc" ] && . "$HOME/google-cloud-sdk/completion.zsh.inc"
+
+# dbt Fusion
+alias dbtf=$HOME/.local/bin/dbt
+
+# conda (miniforge)
+__conda_setup="$("$HOME/miniforge3/bin/conda" 'shell.zsh' 'hook' 2> /dev/null)"
+if [ $? -eq 0 ]; then
+  eval "$__conda_setup"
+elif [ -f "$HOME/miniforge3/etc/profile.d/conda.sh" ]; then
+  . "$HOME/miniforge3/etc/profile.d/conda.sh"
+else
+  export PATH="$HOME/miniforge3/bin:$PATH"
+fi
+unset __conda_setup
+
+# `code` from a terminal: attach to whichever VS Code Server IPC socket is alive
+code() {
+  local sock
+  for sock in $(ls -t /run/user/$UID/vscode-ipc-*.sock 2>/dev/null); do
+    if python3 -c "import socket,sys; s=socket.socket(socket.AF_UNIX); s.settimeout(0.2); s.connect(sys.argv[1]); s.close()" "$sock" 2>/dev/null; then
+      export VSCODE_IPC_HOOK_CLI="$sock"
+      break
+    fi
+  done
+  command code "$@"
+}
+
+# VS Code Server CLI
+export PATH="$PATH:$(ls -td ~/.vscode-server/bin/*/bin/remote-cli 2>/dev/null | head -1)"
+
+alias claude="command claude --dangerously-skip-permissions"
+
+# Pythia CLI wrapper
+alias pythia='"$(git rev-parse --show-toplevel)/olympus/projects/pythia/scripts/pythia.sh"'
+export OPENAI_API_KEY_SECRET_NAME=OPENAI_API_KEY_AGENTIC
+
+# iTerm2 shell integration
+export ITERM_ENABLE_SHELL_INTEGRATION_WITH_TMUX=1
+[ -s "$HOME/.iterm2_shell_integration.zsh" ] && source "$HOME/.iterm2_shell_integration.zsh"
