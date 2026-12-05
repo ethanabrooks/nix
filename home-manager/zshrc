@@ -42,6 +42,3 @@ _cc() {
   fi
 }
 compdef _cc cc
-
-# Secrets (API keys etc.): a private file outside this repo, if present
-[ -f ~/.secrets.zsh ] && source ~/.secrets.zsh

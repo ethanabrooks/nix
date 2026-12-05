@@ -144,20 +144,58 @@ vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities()
 
 -- Inline AI suggestions (minuet): Claude's guess at what comes next, as grey text after the cursor
 -- while you type in insert mode. Ctrl-l accepts it, Ctrl-] asks for another (or for one now);
--- typing past it dismisses it. Calls the Anthropic API with $ANTHROPIC_API_KEY (keep it in
--- ~/.secrets.zsh, which zsh sources and git never sees); without the key it stays off.
--- Loaded on first entry to insert mode, so it costs nothing at startup.
+-- typing past it dismisses it. Loaded on first entry to insert mode, so it costs nothing at
+-- startup.
+--
+-- The API key comes from $ANTHROPIC_API_KEY if set, else from Google Secret Manager via gcloud
+-- (fetched in the background on first insert, kept in memory only, never written to disk).
+local anthropic_secret = { name = "ANTHROPIC_API_KEY_SCRY", project = "reflectionai" }
+local anthropic_key_job, anthropic_key
+
+local function fetch_anthropic_key()
+  if vim.env.ANTHROPIC_API_KEY or anthropic_key_job then
+    return
+  end
+  anthropic_key_job = vim.system({
+    "gcloud", "secrets", "versions", "access", "latest",
+    "--secret=" .. anthropic_secret.name, "--project=" .. anthropic_secret.project,
+  }, { text = true })
+end
+
+local function get_anthropic_key()
+  if vim.env.ANTHROPIC_API_KEY then
+    return vim.env.ANTHROPIC_API_KEY
+  end
+  if anthropic_key == nil then
+    local result = anthropic_key_job:wait(10000)
+    anthropic_key = result.code == 0 and vim.trim(result.stdout) or false
+    if not anthropic_key then
+      vim.schedule(function()
+        vim.notify("AI suggestions off: gcloud couldn't read the Anthropic key\n" .. (result.stderr or ""), vim.log.levels.WARN)
+        vim.cmd("Minuet virtualtext disable")
+      end)
+    end
+  end
+  return anthropic_key or nil
+end
+
 vim.api.nvim_create_autocmd("InsertEnter", {
   group = vim.api.nvim_create_augroup("minuet-lazy", { clear = true }),
   once = true,
   callback = function()
+    fetch_anthropic_key()
     require("minuet").setup({
       provider = "claude",
       provider_options = {
-        claude = { model = "claude-haiku-5-5", max_tokens = 256, api_key = "ANTHROPIC_API_KEY" },
+        claude = {
+          model = "claude-haiku-5-5",
+          max_tokens = 256,
+          api_key = get_anthropic_key,
+          optional = { thinking = { type = "disabled" } }, -- answer straight away: faster, and no tokens spent thinking
+        },
       },
       virtualtext = {
-        auto_trigger_ft = vim.env.ANTHROPIC_API_KEY and { "*" } or {},
+        auto_trigger_ft = { "*" },
         keymap = { accept = "<C-l>", next = "<C-]>" },
         show_on_completion_menu = false, -- don't stack grey text under blink's popup
       },
