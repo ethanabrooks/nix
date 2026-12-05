@@ -25,8 +25,14 @@
     enable = true;
     enableZshIntegration = true;
     settings = {
-      format = "$username$hostname$directory$git_branch$git_state$git_status$cmd_duration$line_break$python$character";
+      format = "$hostname$directory$git_branch$git_state$git_status$cmd_duration$line_break$python$character";
       directory.style = "blue";
+      # Only over SSH, and quietly: just the name, no user or globe.
+      hostname = {
+        ssh_only = true;
+        format = "[$hostname]($style) ";
+        style = "bright-black";
+      };
       character = {
         success_symbol = "[❯](purple)";
         error_symbol = "[❯](red)";
@@ -45,7 +51,10 @@
         staged = "​";
         renamed = "​";
         deleted = "​";
-        stashed = "≡";
+        stashed = "";
+        ahead = "↑$count";
+        behind = "↓$count";
+        diverged = "↑$ahead_count↓$behind_count";
       };
       git_state = {
         format = "\\([$state( $progress_current/$progress_total)]($style)\\) ";
