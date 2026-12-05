@@ -1,0 +1,34 @@
+font-family = Monaco
+font-size = 12
+font-thicken = false
+
+theme = light:iterm-light,dark:iterm-dark
+bold-is-bright = true
+
+scrollback-limit = 10000
+
+bell-features = no-system,no-audio,attention,title,border
+
+shell-integration-features = no-cursor,ssh-env,ssh-terminfo
+
+mouse-hide-while-typing = true
+copy-on-select = false
+
+# --- VM + tmux (prefix C-s = \x13) ---
+# Every new window/tab opens the persistent tmux session on the ethan VM.
+command = /Users/ethan/.local/bin/vm
+# Mac shortcuts -> tmux actions
+keybind = cmd+t=text:\x13c
+keybind = cmd+shift+]=text:\x13n
+keybind = cmd+shift+[=text:\x13p
+keybind = cmd+d=text:\x13|
+keybind = cmd+shift+d=text:\x13-
+keybind = cmd+1=text:\x130
+keybind = cmd+2=text:\x131
+keybind = cmd+3=text:\x132
+keybind = cmd+4=text:\x133
+keybind = cmd+5=text:\x134
+keybind = cmd+6=text:\x135
+keybind = cmd+7=text:\x136
+keybind = cmd+8=text:\x137
+keybind = cmd+9=text:\x138

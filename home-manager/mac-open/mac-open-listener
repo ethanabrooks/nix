@@ -1,0 +1,39 @@
+#!/usr/bin/python3
+"""Listen on ~/.mac-open.sock for one http(s) URL per connection and open it in the default browser.
+
+The VM reaches this socket through an SSH RemoteForward (see ~/.local/bin/vm).
+"""
+import os
+import pathlib
+import re
+import socket
+import subprocess
+
+SOCK = pathlib.Path.home() / '.mac-open.sock'
+URL = re.compile(r'https?://\S+')
+MAX_LEN = 16384
+
+
+def read_all(conn: socket.socket) -> str:
+    chunks: list[bytes] = []
+    while sum(map(len, chunks)) < MAX_LEN and (chunk := conn.recv(4096)):
+        chunks.append(chunk)
+    return b''.join(chunks).decode('utf-8', 'replace').strip()
+
+
+def serve() -> None:
+    SOCK.unlink(missing_ok=True)
+    os.umask(0o177)
+    with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as srv:
+        srv.bind(str(SOCK))
+        srv.listen()
+        while True:
+            conn, _ = srv.accept()
+            with conn:
+                url = read_all(conn)
+            if URL.fullmatch(url):
+                subprocess.run(['/usr/bin/open', url], check=False)
+
+
+if __name__ == '__main__':
+    serve()

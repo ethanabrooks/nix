@@ -1,4 +1,4 @@
-{ pkgs, lib, ... }:
+{ pkgs, pkgs-new, lib, ... }:
 
 let
   ccimgd = pkgs.callPackage ./packages/ccimgd.nix { };
@@ -23,6 +23,7 @@ in
       ncdu
       ripgrep
       speedtest-cli
+      pkgs-new.tailscale
       tree
       uv
 

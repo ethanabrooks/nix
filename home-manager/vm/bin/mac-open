@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Open a URL in the Mac browser through the socket forwarded by the Mac-side ~/.local/bin/vm script.
+set -euo pipefail
+url="${1:?usage: mac-open URL}"
+/usr/bin/python3 -I -c "import socket,sys,os; s=socket.socket(socket.AF_UNIX); s.settimeout(3); s.connect(os.path.expanduser(\"~/.mac-open.sock\")); s.sendall(sys.argv[1].encode())" "$url"

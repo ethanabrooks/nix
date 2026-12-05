@@ -1,0 +1,21 @@
+#!/usr/bin/env bash
+# Pick a URL from a tmux pane (wrapped lines rejoined). Enter opens it in the Mac browser and copies it;
+# ctrl-y only copies. Copy goes to the Mac clipboard via OSC 52.
+set -euo pipefail
+pane="${1:-$(tmux display-message -p "#{pane_id}")}"
+out=$(tmux capture-pane -J -p -S -5000 -t "$pane" \
+  | grep -oE "https?://[^][[:space:]\"'<>()]+" \
+  | tac | awk '!seen[$0]++' \
+  | fzf --no-sort --prompt="open url> " --header="enter: open in browser + copy · ctrl-y: copy only" \
+        --expect=ctrl-y --height=100%) || exit 0
+key=$(head -1 <<<"$out")
+url=$(sed -n 2p <<<"$out")
+[[ -n "$url" ]] || exit 0
+tmux set-buffer -w -- "$url"
+if [[ "$key" == ctrl-y ]]; then
+  tmux display-message -d 2000 "Copied URL"
+elif ~/.local/bin/mac-open "$url" 2>/dev/null; then
+  tmux display-message -d 2000 "Opened in browser (also copied)"
+else
+  tmux display-message -d 4000 "Could not reach Mac opener (reconnect via Ghostty) - URL copied instead"
+fi
