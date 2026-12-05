@@ -102,15 +102,14 @@
     };
   };
 
-  # Neovim: deliberately minimal, to be rebuilt from scratch.
+  # Neovim: plugins come from nixpkgs (pinned by flake.lock); configuration is in
+  # home-manager/nvim/init.lua.
   programs.neovim = {
     enable = true;
     viAlias = true;
     vimAlias = true;
     defaultEditor = true;
-    extraConfig = ''
-      set clipboard=unnamedplus
-    '';
+    extraLuaConfig = builtins.readFile ./home-manager/nvim/init.lua;
   };
 
   # Tmux. On the VM the long-running server is the system tmux; keep nixpkgs' tmux at the same
