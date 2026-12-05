@@ -120,7 +120,14 @@
       which-key-nvim # popup listing the keys that can follow a prefix
       nvim-lspconfig # default configs (cmd, filetypes, root markers) for the servers below
     ];
-    # Tools plugins shell out to (on nvim's PATH only)
+    # Tools plugins shell out to. Put first on nvim's PATH (extraPackages alone are appended), so a
+    # stale copy on the shell's PATH (e.g. a broken pip-installed pyright on the VM) can't shadow them.
+    extraWrapperArgs = [
+      "--prefix"
+      "PATH"
+      ":"
+      (lib.makeBinPath config.programs.neovim.extraPackages)
+    ];
     extraPackages = with pkgs; [
       fd # fzf-lua file search (respects .gitignore)
       ripgrep # fzf-lua grep
@@ -128,7 +135,6 @@
       # Language servers
       pyright # Python: types, definitions, references
       # Python lint diagnostics and quick fixes. Newer pin: olympus's ruff.toml uses 0.15 rules.
-      # A ruff on the shell PATH (e.g. a project's own) still wins: these are appended to PATH.
       pkgs-new.ruff
       typescript-language-server # TypeScript / JavaScript
       typescript
