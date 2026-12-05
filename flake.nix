@@ -32,11 +32,15 @@
       homeConfigurations = {
         # Mac: `update` (home-manager switch --flake ~/.config/home-manager)
         ethan = mkHome "aarch64-darwin" [
+          ./common.nix
           ./home.nix
           ./terminal.nix
         ];
-        # VM: home-manager switch --flake ~/.config/home-manager#vm
-        vm = mkHome "x86_64-linux" [ ./vm.nix ];
+        # VM: `update` (home-manager switch --flake ~/.config/home-manager#vm)
+        vm = mkHome "x86_64-linux" [
+          ./common.nix
+          ./vm.nix
+        ];
       };
     };
 }
