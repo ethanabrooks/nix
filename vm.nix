@@ -13,6 +13,9 @@ in
 
   programs.zsh = {
     envExtra = ''
+      # Nix profile on PATH for every zsh, not just interactive ones (Debian's /etc/zsh/zshrc only
+      # covers those): otherwise `ssh vm cmd`, git's editor etc. pick up the system nvim/tmux.
+      [ -e /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh ] && . /nix/var/nix/profiles/default/etc/profile.d/nix-daemon.sh
       . "$HOME/.cargo/env"
       export PANTS_LOCAL_EXECUTION_ROOT_DIR=$HOME/.cache/pants-tmp
     '';
