@@ -27,11 +27,6 @@ in
       tree
       uv
 
-      # Container tools
-      colima
-      docker
-      docker-compose
-
       # Runtimes
       bun
       nodejs
@@ -108,18 +103,22 @@ in
   # Git
   programs.git = {
     enable = true;
-    userName = "ethanabrooks";
-    userEmail = "ethanabrooks@gmail.com";
-    aliases = {
-      br = "branch";
-      cm = "commit -am";
-      co = "checkout";
-      df = "diff";
-      lg = "log --oneline";
+    settings = {
+      user = {
+        name = "ethanabrooks";
+        email = "ethanabrooks@gmail.com";
+      };
+      alias = {
+        br = "branch";
+        cm = "commit -am";
+        co = "checkout";
+        df = "diff";
+        lg = "log --oneline";
+      };
     };
   };
 
-  # Neovim
+  # Neovim: deliberately minimal, to be rebuilt from scratch.
   programs.neovim = {
     enable = true;
     viAlias = true;
@@ -128,46 +127,6 @@ in
     extraConfig = ''
       set clipboard=unnamedplus
     '';
-    plugins = with pkgs.vimPlugins; [
-      # Theme
-      NeoSolarized
-
-      # Syntax
-      nvim-treesitter.withAllGrammars
-
-      # Navigation
-      telescope-nvim
-      telescope-fzf-native-nvim
-      plenary-nvim
-      neo-tree-nvim
-      nvim-web-devicons
-      nui-nvim
-
-      # LSP + Completion
-      nvim-lspconfig
-      mason-nvim
-      mason-lspconfig-nvim
-      nvim-cmp
-      cmp-nvim-lsp
-      cmp-buffer
-      cmp-path
-      luasnip
-      cmp_luasnip
-
-      # Git
-      gitsigns-nvim
-
-      # Formatting
-      conform-nvim
-
-      # Quality of life
-      nvim-autopairs
-      comment-nvim
-      which-key-nvim
-      lualine-nvim
-      bufferline-nvim
-    ];
-    extraLuaConfig = builtins.readFile ./home-manager/nvim.lua;
   };
 
   # Tmux
@@ -192,43 +151,7 @@ in
     };
   };
 
-  # cmux terminal multiplexer
-  home.file = {
-    ".config/cmux/cmux.json".source = ./home-manager/cmux/cmux.json;
-    ".config/cmux/USAGE.md".source = ./home-manager/cmux/USAGE.md;
-    ".config/cmux/bin/ethan-open" = {
-      source = ./home-manager/cmux/bin/ethan-open;
-      executable = true;
-    };
-    ".config/cmux/bin/ethan-sessions" = {
-      source = ./home-manager/cmux/bin/ethan-sessions;
-      executable = true;
-    };
-    ".config/cmux/bin/ethan-vscode" = {
-      source = ./home-manager/cmux/bin/ethan-vscode;
-      executable = true;
-    };
-    ".config/cmux/bin/ethan-editor" = {
-      source = ./home-manager/cmux/bin/ethan-editor;
-      executable = true;
-    };
-    ".config/cmux/bin/ethan-open-selection" = {
-      source = ./home-manager/cmux/bin/ethan-open-selection;
-      executable = true;
-    };
-    ".config/cmux/bin/cc-tmux" = {
-      source = ./home-manager/cmux/bin/cc-tmux;
-      executable = true;
-    };
-    ".finicky.ts".source = ./home-manager/finicky.ts;
-    "bin/cmux" = {
-      text = ''
-        #!/usr/bin/env bash
-        exec /Applications/cmux.app/Contents/Resources/bin/cmux "$@"
-      '';
-      executable = true;
-    };
-  };
+  home.file.".finicky.ts".source = ./home-manager/finicky.ts;
 
   # Zsh
   programs.zsh = {
