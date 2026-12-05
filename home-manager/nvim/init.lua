@@ -358,6 +358,16 @@ vim.api.nvim_create_autocmd("MenuPopup", {
   end,
 })
 
+-- Markdown -----------------------------------------------------------------------------------
+-- Markdown files show rendered in place: headings, tables with borders, highlighted code blocks,
+-- checkboxes, quotes, links. The line under the cursor shows raw text so you can edit it, and
+-- insert mode shows everything raw. <space>tm switches rendering off and on.
+require("render-markdown").setup({
+  completions = { blink = { enabled = true } }, -- checkbox / callout completions in blink
+  latex = { enabled = false }, -- needs a LaTeX parser and converter we don't install
+})
+map("<leader>tm", "<cmd>RenderMarkdown toggle<CR>", "Markdown rendering on/off")
+
 -- Git ----------------------------------------------------------------------------------------
 -- Gutter: │ added/changed lines, _ deleted. ]h / [h jump between changes ("hunks"); <leader>g…
 -- acts on them. ih selects a hunk (e.g. dih deletes it, vih selects it).
