@@ -153,6 +153,7 @@
       minuet-ai-nvim # inline AI suggestions (grey text) from Claude; needs ANTHROPIC_API_KEY
       plenary-nvim # minuet's HTTP requests
       gitsigns-nvim # changed lines in the gutter; preview, stage, reset, blame per hunk
+      render-markdown-nvim # Markdown drawn in place: headings, tables, code blocks, checkboxes
       diffview-nvim # side-by-side diffs: working tree, branch vs main, file history, merges
       which-key-nvim # popup listing the keys that can follow a prefix
       nvim-lspconfig # default configs (cmd, filetypes, root markers) for the servers below
