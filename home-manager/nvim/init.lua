@@ -97,3 +97,62 @@ map("<leader>fb", fzf.blines, "Lines in this buffer")
 map("<leader>fh", fzf.helptags, "Help")
 map("<leader>fk", fzf.keymaps, "Keymaps")
 map("<leader>f.", fzf.resume, "Resume last search")
+
+-- LSP ----------------------------------------------------------------------------------------
+-- Servers are installed by nix (common.nix); nvim-lspconfig supplies their defaults (command,
+-- filetypes, how to find the project root).
+--
+-- Neovim's built-in LSP keys, kept as-is:
+--   K hover docs · grn rename · gra code action · [d / ]d previous/next diagnostic ·
+--   <C-w>d diagnostic under cursor · <C-s> (insert mode) signature help
+
+vim.lsp.config("lua_ls", {
+  settings = {
+    Lua = {
+      runtime = { version = "LuaJIT" },
+      workspace = { library = { vim.env.VIMRUNTIME }, checkThirdParty = false },
+    },
+  },
+})
+-- pyright type-checks against the project's virtualenv (olympus: ./bazel_venv.sh creates .venv),
+-- else the active one, else whatever python is on PATH.
+vim.lsp.config("pyright", {
+  before_init = function(_, config)
+    local venv = config.root_dir and config.root_dir .. "/.venv" or vim.env.VIRTUAL_ENV
+    if venv and vim.uv.fs_stat(venv .. "/bin/python") then
+      config.settings.python.pythonPath = venv .. "/bin/python"
+    end
+  end,
+})
+vim.lsp.enable({ "pyright", "ruff", "ts_ls", "lua_ls", "nixd" })
+
+vim.api.nvim_create_autocmd("LspAttach", {
+  group = vim.api.nvim_create_augroup("lsp-attach", { clear = true }),
+  callback = function(event)
+    local client = vim.lsp.get_client_by_id(event.data.client_id)
+    -- ruff is for lint diagnostics and fixes; pyright answers hover
+    if client and client.name == "ruff" then
+      client.server_capabilities.hoverProvider = false
+    end
+
+    local function bmap(lhs, rhs, desc)
+      vim.keymap.set("n", lhs, rhs, { buffer = event.buf, desc = desc })
+    end
+    -- Lists open in fzf-lua (with preview); a single result jumps straight there
+    bmap("gd", fzf.lsp_definitions, "Go to definition")
+    bmap("gD", vim.lsp.buf.declaration, "Go to declaration")
+    bmap("gy", fzf.lsp_typedefs, "Go to type definition")
+    bmap("grr", fzf.lsp_references, "References")
+    bmap("gri", fzf.lsp_implementations, "Implementations")
+    bmap("<leader>s", fzf.lsp_document_symbols, "Symbols in this file")
+    bmap("<leader>S", fzf.lsp_live_workspace_symbols, "Symbols in project")
+    bmap("<leader>d", fzf.diagnostics_document, "Diagnostics in this file")
+    bmap("<leader>D", fzf.diagnostics_workspace, "Diagnostics in project")
+  end,
+})
+
+vim.diagnostic.config({
+  severity_sort = true,
+  virtual_text = { current_line = true }, -- inline message only on the cursor's line
+  float = { border = "rounded", source = "if_many" },
+})

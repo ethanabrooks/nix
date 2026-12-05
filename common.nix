@@ -1,5 +1,11 @@
 # Config shared by the Mac (home.nix + terminal.nix) and the dev VM (vm.nix).
-{ config, lib, pkgs, ... }:
+{
+  config,
+  lib,
+  pkgs,
+  pkgs-new,
+  ...
+}:
 
 {
   programs.home-manager.enable = true;
@@ -111,11 +117,22 @@
     defaultEditor = true;
     plugins = with pkgs.vimPlugins; [
       fzf-lua # fuzzy finding: files, grep, buffers, ...
+      nvim-lspconfig # default configs (cmd, filetypes, root markers) for the servers below
     ];
     # Tools plugins shell out to (on nvim's PATH only)
     extraPackages = with pkgs; [
       fd # fzf-lua file search (respects .gitignore)
       ripgrep # fzf-lua grep
+
+      # Language servers
+      pyright # Python: types, definitions, references
+      # Python lint diagnostics and quick fixes. Newer pin: olympus's ruff.toml uses 0.15 rules.
+      # A ruff on the shell PATH (e.g. a project's own) still wins: these are appended to PATH.
+      pkgs-new.ruff
+      typescript-language-server # TypeScript / JavaScript
+      typescript
+      lua-language-server # this config
+      nixd # nix files in this repo
     ];
     extraLuaConfig = builtins.readFile ./home-manager/nvim/init.lua;
   };
