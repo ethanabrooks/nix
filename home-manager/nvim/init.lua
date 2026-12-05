@@ -142,6 +142,31 @@ require("blink.cmp").setup({
 })
 vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
 
+-- Inline AI suggestions (minuet): Claude's guess at what comes next, as grey text after the cursor
+-- while you type in insert mode. Ctrl-l accepts it, Ctrl-] asks for another (or for one now);
+-- typing past it dismisses it. Calls the Anthropic API with $ANTHROPIC_API_KEY (keep it in
+-- ~/.secrets.zsh, which zsh sources and git never sees); without the key it stays off.
+-- Loaded on first entry to insert mode, so it costs nothing at startup.
+vim.api.nvim_create_autocmd("InsertEnter", {
+  group = vim.api.nvim_create_augroup("minuet-lazy", { clear = true }),
+  once = true,
+  callback = function()
+    require("minuet").setup({
+      provider = "claude",
+      provider_options = {
+        claude = { model = "claude-haiku-5-5", max_tokens = 256, api_key = "ANTHROPIC_API_KEY" },
+      },
+      virtualtext = {
+        auto_trigger_ft = vim.env.ANTHROPIC_API_KEY and { "*" } or {},
+        keymap = { accept = "<C-l>", next = "<C-]>" },
+        show_on_completion_menu = false, -- don't stack grey text under blink's popup
+      },
+      debounce = 400, -- wait for a pause in typing before asking
+      throttle = 1000, -- and at most one request a second
+    })
+  end,
+})
+
 -- pyright type-checks against the project's virtualenv (olympus: ./bazel_venv.sh creates .venv),
 -- else the active one, else whatever python is on PATH.
 vim.lsp.config("pyright", {
