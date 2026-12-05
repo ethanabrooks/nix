@@ -7,6 +7,11 @@ __osc7_cwd() {
 }
 precmd_functions+=(__osc7_cwd)
 
+# No beeps for line-editing errors (Tab with nothing to complete, Backspace at the start of the
+# line, ...). Each bell bounces Ghostty's Dock icon, so keep it for things worth noticing: the
+# long-command bell below and Claude Code asking for input.
+unsetopt BEEP
+
 # Ring bell after commands that take longer than 5 seconds
 __bell_on_long_command() {
   if (( _cmd_start > 0 )) && (( SECONDS - _cmd_start >= 5 )); then
