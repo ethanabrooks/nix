@@ -90,21 +90,64 @@ require("nvim-treesitter.configs").setup({
   highlight = { enable = true },
 })
 
--- Fuzzy finding (fzf-lua) --------------------------------------------------------------------
--- Inside a picker: type to filter, Enter opens, Ctrl-v / Ctrl-s / Ctrl-t open in vsplit / split /
--- tab, Ctrl-q sends results to the quickfix list, F4 toggles the preview.
-
-local fzf = require("fzf-lua")
-fzf.setup({
-  "default-title",
-  files = { cwd_prompt = false }, -- fd: respects .gitignore, includes hidden files
-  grep = { hidden = true }, -- ripgrep: respects .gitignore, includes hidden files
-  oldfiles = { include_current_session = true },
-})
-fzf.register_ui_select() -- use fzf-lua for vim.ui.select menus (e.g. code actions later)
+-- Lazy loading -------------------------------------------------------------------------------
+-- Returns a function that requires `module` and runs `setup` on it the first time it's called.
+-- With `command_prefix`, typing a matching : command (e.g. :FzfLua) loads it first too.
+local function lazy(module, setup, command_prefix)
+  local loaded
+  local function get()
+    if not loaded then
+      loaded = require(module)
+      setup(loaded)
+    end
+    return loaded
+  end
+  if command_prefix then
+    vim.api.nvim_create_autocmd("CmdlineLeave", {
+      group = vim.api.nvim_create_augroup("lazy-" .. module, { clear = true }),
+      callback = function()
+        if vim.v.event.cmdtype == ":" and vim.fn.getcmdline():match("^%s*" .. command_prefix) then
+          get()
+        end
+      end,
+    })
+  end
+  return get
+end
 
 local function map(lhs, rhs, desc, mode)
   vim.keymap.set(mode or "n", lhs, rhs, { desc = desc })
+end
+
+-- Fuzzy finding (fzf-lua) --------------------------------------------------------------------
+-- Inside a picker: type to filter, Enter opens, Ctrl-v / Ctrl-s / Ctrl-t open in vsplit / split /
+-- tab, Ctrl-q sends results to the quickfix list, F4 toggles the preview.
+-- Loaded on first use (~10 ms saved at startup).
+
+local get_fzf = lazy("fzf-lua", function(fzf_lua)
+  fzf_lua.setup({
+    "default-title",
+    files = { cwd_prompt = false }, -- fd: respects .gitignore, includes hidden files
+    grep = { hidden = true }, -- ripgrep: respects .gitignore, includes hidden files
+    oldfiles = { include_current_session = true },
+  })
+  fzf_lua.register_ui_select() -- vim.ui.select menus (e.g. code actions) open in fzf-lua
+end, "FzfLua")
+
+-- fzf.files, fzf.lsp_references, ...: each loads fzf-lua on first call
+local fzf = setmetatable({}, {
+  __index = function(_, picker)
+    return function(...)
+      return get_fzf()[picker](...)
+    end
+  end,
+})
+package.preload["user.fzf"] = function() return fzf end -- for the right-click menu below
+
+-- Until fzf-lua loads, the first vim.ui.select (e.g. code action) loads it and then uses it.
+vim.ui.select = function(...)
+  get_fzf()
+  return vim.ui.select(...)
 end
 
 map("<leader><leader>", fzf.files, "Find files")
@@ -161,13 +204,24 @@ require("blink.cmp").setup({
 vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
 
 -- Inline AI suggestions (minuet): Claude's guess at what comes next, as grey text after the cursor
--- while you type in insert mode. Tab accepts it (see Completion above); typing past it dismisses it. Loaded on first entry to insert mode, so it costs nothing at
--- startup.
+-- while you type in insert mode. Tab accepts it (see Completion above); typing past it dismisses
+-- it. <space>ta turns suggestions on and off. Loaded on first entry to insert mode, so it costs
+-- nothing at startup.
 --
 -- The API key comes from $ANTHROPIC_API_KEY if set, else from Google Secret Manager via gcloud
 -- (fetched in the background on first insert, kept in memory only, never written to disk).
 local anthropic_secret = { name = "ANTHROPIC_API_KEY_SCRY", project = "reflectionai" }
 local anthropic_key_job, anthropic_key
+local ai_enabled = true
+
+local function set_ai(enabled, reason)
+  ai_enabled = enabled
+  if package.loaded["minuet"] then
+    vim.cmd("Minuet virtualtext " .. (enabled and "enable" or "disable"))
+  end
+  vim.notify(reason or ("AI suggestions " .. (enabled and "on" or "off")))
+end
+map("<leader>ta", function() set_ai(not ai_enabled) end, "AI suggestions on/off")
 
 local function fetch_anthropic_key()
   if vim.env.ANTHROPIC_API_KEY or anthropic_key_job then
@@ -188,8 +242,7 @@ local function get_anthropic_key()
     anthropic_key = result.code == 0 and vim.trim(result.stdout) or false
     if not anthropic_key then
       vim.schedule(function()
-        vim.notify("AI suggestions off: gcloud couldn't read the Anthropic key\n" .. (result.stderr or ""), vim.log.levels.WARN)
-        vim.cmd("Minuet virtualtext disable")
+        set_ai(false, "AI suggestions off: gcloud couldn't read the Anthropic key\n" .. (result.stderr or ""))
       end)
     end
   end
@@ -212,7 +265,7 @@ vim.api.nvim_create_autocmd("InsertEnter", {
         },
       },
       virtualtext = {
-        auto_trigger_ft = { "*" },
+        auto_trigger_ft = ai_enabled and { "*" } or {},
         show_on_completion_menu = false, -- don't stack grey text under blink's popup
       },
       debounce = 400, -- wait for a pause in typing before asking
@@ -272,14 +325,15 @@ local wk = require("which-key")
 wk.setup({ preset = "helix" })
 wk.add({
   { "<leader>f", group = "find" },
+  { "<leader>t", group = "toggle" },
   { "<leader>?", function() wk.show({ global = false }) end, desc = "Keys for this buffer" },
 })
 
 -- Right-click menu: add LSP actions next to Neovim's "Go to definition" (Ctrl-click also goes
 -- to the definition, Ctrl-right-click comes back).
 local lsp_menu = {
-  { "References", "<Cmd>lua require('fzf-lua').lsp_references()<CR>" },
-  { "Implementations", "<Cmd>lua require('fzf-lua').lsp_implementations()<CR>" },
+  { "References", "<Cmd>lua require('user.fzf').lsp_references()<CR>" },
+  { "Implementations", "<Cmd>lua require('user.fzf').lsp_implementations()<CR>" },
   { "Hover\\ docs", "<Cmd>lua vim.lsp.buf.hover()<CR>" },
   { "Rename", "<Cmd>lua vim.lsp.buf.rename()<CR>" },
   { "Code\\ action", "<Cmd>lua vim.lsp.buf.code_action()<CR>" },
@@ -332,11 +386,20 @@ gitsigns.setup({
 })
 
 -- diffview: full-screen side-by-side review. In it, Tab / Shift-Tab step through files, - stages
--- a file, <leader>e toggles the file list, and <leader>gq closes it.
-require("diffview").setup({
-  enhanced_diff_hl = true,
-  use_icons = false, -- until icons are added
-})
+-- a file, <leader>e toggles the file list, and <leader>gq closes it. Loaded on first use.
+local get_diffview = lazy("diffview", function(diffview)
+  diffview.setup({
+    enhanced_diff_hl = true,
+    use_icons = false, -- until icons are added
+  })
+end, "Diffview")
+
+local function diffview_cmd(cmd)
+  return function()
+    get_diffview()
+    vim.cmd(type(cmd) == "function" and cmd() or cmd)
+  end
+end
 
 local function default_branch()
   local ref = vim.fn.systemlist({ "git", "rev-parse", "--abbrev-ref", "origin/HEAD" })[1]
@@ -344,11 +407,11 @@ local function default_branch()
 end
 
 wk.add({ { "<leader>g", group = "git" } })
-map("<leader>gd", "<cmd>DiffviewOpen<CR>", "Review uncommitted changes")
-map("<leader>gm", function()
-  vim.cmd("DiffviewOpen " .. default_branch() .. "...HEAD")
-end, "Review branch vs main")
-map("<leader>gh", "<cmd>DiffviewFileHistory %<CR>", "History of this file")
-map("<leader>gH", "<cmd>DiffviewFileHistory<CR>", "History of the repo")
-map("<leader>gq", "<cmd>DiffviewClose<CR>", "Close review")
+map("<leader>gd", diffview_cmd("DiffviewOpen"), "Review uncommitted changes")
+map("<leader>gm", diffview_cmd(function()
+  return "DiffviewOpen " .. default_branch() .. "...HEAD"
+end), "Review branch vs main")
+map("<leader>gh", diffview_cmd("DiffviewFileHistory %"), "History of this file")
+map("<leader>gH", diffview_cmd("DiffviewFileHistory"), "History of the repo")
+map("<leader>gq", diffview_cmd("DiffviewClose"), "Close review")
 map("<leader>gf", fzf.git_status, "Changed files")
