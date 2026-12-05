@@ -1,9 +1,16 @@
 #!/usr/bin/env bash
 # Copy one command's output to the clipboard, using the prompt marks zsh emits (see zshrc).
-#   tmux-copy-output PANE LINE   the command whose prompt or output is on LINE of the visible pane
-#   tmux-copy-output PANE        the last command that finished
+#   tmux-copy-output [--with-command] PANE LINE   the command whose prompt or output is on LINE of
+#                                                 the visible pane
+#   tmux-copy-output [--with-command] PANE        the last command that finished
+# --with-command also copies the prompt and the command line above the output.
 set -euo pipefail
 
+with_command=false
+if [ "${1:-}" = --with-command ]; then
+  with_command=true
+  shift
+fi
 pane=$1
 line=${2:-}
 
@@ -25,9 +32,19 @@ else
   x cursor-up
 fi
 
-# From one line further down, the previous "output starts" mark is this command's.
+# From one line further down, the previous mark is this command's: its prompt, or (-o) the start
+# of its output.
 x cursor-down
-x previous-prompt -o
+if $with_command; then
+  x previous-prompt
+  # The mark sits on the blank line starship prints above each prompt; start below it. (On the
+  # top row the line text also contains copy mode's "[0/1]" position indicator.)
+  if [ -z "$(tmux display-message -p -t "$pane" '#{copy_cursor_line}' | sed -E 's/\[[0-9]+\/[0-9]+\]$//' | tr -d '[:space:]')" ]; then
+    x cursor-down
+  fi
+else
+  x previous-prompt -o
+fi
 x start-of-line
 x begin-selection
 x next-prompt
@@ -35,5 +52,6 @@ x cursor-up
 x end-of-line
 x copy-selection-and-cancel
 
+what=$($with_command && echo "command and output" || echo "command output")
 lines=$(tmux show-buffer | wc -l | tr -d ' ')
-tmux display-message -t "$pane" "Copied command output ($lines lines)"
+tmux display-message -t "$pane" "Copied $what ($lines lines)"
