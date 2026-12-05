@@ -1,0 +1,39 @@
+#!/usr/bin/env bash
+# Copy one command's output to the clipboard, using the prompt marks zsh emits (see zshrc).
+#   tmux-copy-output PANE LINE   the command whose prompt or output is on LINE of the visible pane
+#   tmux-copy-output PANE        the last command that finished
+set -euo pipefail
+
+pane=$1
+line=${2:-}
+
+x() { tmux send-keys -t "$pane" -X "$@"; }
+xn() { tmux send-keys -t "$pane" -N "$1" -X "${@:2}"; }
+
+if [ "$(tmux display-message -p -t "$pane" '#{pane_in_mode}')" != 1 ]; then
+  tmux copy-mode -t "$pane"
+fi
+
+# Put the cursor on a line belonging to the command: the clicked line, or the line just above the
+# current prompt.
+if [ -n "$line" ]; then
+  x top-line
+  [ "$line" -gt 0 ] && xn "$line" cursor-down
+else
+  x history-bottom
+  x previous-prompt
+  x cursor-up
+fi
+
+# From one line further down, the previous "output starts" mark is this command's.
+x cursor-down
+x previous-prompt -o
+x start-of-line
+x begin-selection
+x next-prompt
+x cursor-up
+x end-of-line
+x copy-selection-and-cancel
+
+lines=$(tmux show-buffer | wc -l | tr -d ' ')
+tmux display-message -t "$pane" "Copied command output ($lines lines)"
