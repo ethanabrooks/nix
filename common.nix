@@ -195,6 +195,12 @@
     extraConfig = builtins.readFile ./home-manager/tmux.conf;
   };
 
+  # `Ctrl-S y` / right-click "Copy Command Output" in tmux (see home-manager/tmux.conf)
+  home.file.".local/bin/tmux-copy-output" = {
+    source = ./home-manager/bin/tmux-copy-output;
+    executable = true;
+  };
+
   # Zsh
   programs.zsh = {
     enable = true;

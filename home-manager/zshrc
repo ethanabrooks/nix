@@ -12,6 +12,14 @@ precmd_functions+=(__osc7_cwd)
 # long-command bell below and Claude Code asking for input.
 unsetopt BEEP
 
+# Mark where each prompt and each command's output start (OSC 133), so tmux can find a command's
+# output: `Ctrl-S y` or right-click > Copy Command Output (see tmux.conf). Ghostty uses the same
+# marks outside tmux.
+__mark_prompt() { printf '\e]133;A\e\\' }
+__mark_output() { printf '\e]133;C\e\\' }
+precmd_functions+=(__mark_prompt)
+preexec_functions+=(__mark_output)
+
 # Ring bell after commands that take longer than 5 seconds
 __bell_on_long_command() {
   if (( _cmd_start > 0 )) && (( SECONDS - _cmd_start >= 5 )); then
