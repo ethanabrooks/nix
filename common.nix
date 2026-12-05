@@ -116,6 +116,38 @@
     vimAlias = true;
     defaultEditor = true;
     plugins = with pkgs.vimPlugins; [
+      catppuccin-nvim # colorscheme: latte (light) / mocha (dark), following the terminal
+      # Syntax highlighting from real parsers instead of regexes
+      (nvim-treesitter.withPlugins (
+        p: with p; [
+          bash
+          css
+          diff
+          dockerfile
+          git_rebase
+          gitcommit
+          go
+          html
+          javascript
+          json
+          lua
+          markdown
+          markdown_inline
+          nix
+          proto
+          python
+          query
+          regex
+          rust
+          sql
+          toml
+          tsx
+          typescript
+          vim
+          vimdoc
+          yaml
+        ]
+      ))
       fzf-lua # fuzzy finding: files, grep, buffers, ...
       which-key-nvim # popup listing the keys that can follow a prefix
       nvim-lspconfig # default configs (cmd, filetypes, root markers) for the servers below

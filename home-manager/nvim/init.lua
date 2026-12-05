@@ -70,6 +70,21 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 -- Esc clears search highlighting
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
 
+-- Look ---------------------------------------------------------------------------------------
+-- Catppuccin: latte when the terminal is light, mocha when dark (Neovim asks the terminal for its
+-- background colour at startup). Tree-sitter parsers (installed by nix) do the highlighting.
+
+require("catppuccin").setup({
+  flavour = "auto",
+  background = { light = "latte", dark = "mocha" },
+  integrations = { fzf = true, which_key = true },
+})
+vim.cmd.colorscheme("catppuccin")
+
+require("nvim-treesitter.configs").setup({
+  highlight = { enable = true },
+})
+
 -- Fuzzy finding (fzf-lua) --------------------------------------------------------------------
 -- Inside a picker: type to filter, Enter opens, Ctrl-v / Ctrl-s / Ctrl-t open in vsplit / split /
 -- tab, Ctrl-q sends results to the quickfix list, F4 toggles the preview.
