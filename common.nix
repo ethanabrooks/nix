@@ -1,5 +1,5 @@
 # Config shared by the Mac (home.nix + terminal.nix) and the dev VM (vm.nix).
-{ config, lib, ... }:
+{ config, lib, pkgs, ... }:
 
 {
   programs.home-manager.enable = true;
@@ -109,6 +109,14 @@
     viAlias = true;
     vimAlias = true;
     defaultEditor = true;
+    plugins = with pkgs.vimPlugins; [
+      fzf-lua # fuzzy finding: files, grep, buffers, ...
+    ];
+    # Tools plugins shell out to (on nvim's PATH only)
+    extraPackages = with pkgs; [
+      fd # fzf-lua file search (respects .gitignore)
+      ripgrep # fzf-lua grep
+    ];
     extraLuaConfig = builtins.readFile ./home-manager/nvim/init.lua;
   };
 

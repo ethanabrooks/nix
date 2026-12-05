@@ -69,3 +69,31 @@ vim.api.nvim_create_autocmd("TextYankPost", {
 
 -- Esc clears search highlighting
 vim.keymap.set("n", "<Esc>", "<cmd>nohlsearch<CR>")
+
+-- Fuzzy finding (fzf-lua) --------------------------------------------------------------------
+-- Inside a picker: type to filter, Enter opens, Ctrl-v / Ctrl-s / Ctrl-t open in vsplit / split /
+-- tab, Ctrl-q sends results to the quickfix list, F4 toggles the preview.
+
+local fzf = require("fzf-lua")
+fzf.setup({
+  "default-title",
+  files = { cwd_prompt = false }, -- fd: respects .gitignore, includes hidden files
+  grep = { hidden = true }, -- ripgrep: respects .gitignore, includes hidden files
+  oldfiles = { include_current_session = true },
+})
+fzf.register_ui_select() -- use fzf-lua for vim.ui.select menus (e.g. code actions later)
+
+local function map(lhs, rhs, desc, mode)
+  vim.keymap.set(mode or "n", lhs, rhs, { desc = desc })
+end
+
+map("<leader><leader>", fzf.files, "Find files")
+map("<leader>/", fzf.live_grep, "Grep project")
+map("<leader>*", fzf.grep_cword, "Grep word under cursor")
+map("<leader>*", fzf.grep_visual, "Grep selection", "x")
+map("<leader>,", fzf.buffers, "Open buffers")
+map("<leader>fr", fzf.oldfiles, "Recent files")
+map("<leader>fb", fzf.blines, "Lines in this buffer")
+map("<leader>fh", fzf.helptags, "Help")
+map("<leader>fk", fzf.keymaps, "Keymaps")
+map("<leader>f.", fzf.resume, "Resume last search")
