@@ -149,6 +149,7 @@
         ]
       ))
       fzf-lua # fuzzy finding: files, grep, buffers, ...
+      blink-cmp # completion popup (Rust fuzzy matcher, prebuilt by nix)
       which-key-nvim # popup listing the keys that can follow a prefix
       nvim-lspconfig # default configs (cmd, filetypes, root markers) for the servers below
     ];

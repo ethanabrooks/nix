@@ -129,6 +129,19 @@ vim.lsp.config("lua_ls", {
     },
   },
 })
+-- Completion (blink.cmp): suggestions from the language servers, file paths, snippets and words
+-- in the buffer. Tab accepts, Ctrl-n / Ctrl-p (or arrows) move, Ctrl-e dismisses,
+-- Ctrl-space opens it by hand.
+require("blink.cmp").setup({
+  keymap = { preset = "super-tab" },
+  completion = {
+    documentation = { auto_show = true, auto_show_delay_ms = 300 },
+  },
+  signature = { enabled = true }, -- parameter hints while typing a call
+  fuzzy = { prebuilt_binaries = { download = false } }, -- nix ships the binary
+})
+vim.lsp.config("*", { capabilities = require("blink.cmp").get_lsp_capabilities() })
+
 -- pyright type-checks against the project's virtualenv (olympus: ./bazel_venv.sh creates .venv),
 -- else the active one, else whatever python is on PATH.
 vim.lsp.config("pyright", {
